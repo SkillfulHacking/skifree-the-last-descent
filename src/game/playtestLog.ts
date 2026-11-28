@@ -28,6 +28,9 @@ export const PLAYTEST_SAMPLE_S = 1;
 /** about 4 hours of 1 Hz samples plus events: plenty for one session, bounded */
 export const PLAYTEST_MAX_ENTRIES = 20000;
 
+/** the settings a playtest log may record: nothing the player types (no custom seed text, no bindings) */
+export const PLAYTEST_SETTINGS = ['quality', 'renderScale', 'masterVolume', 'musicVolume', 'sfxVolume', 'cameraShake', 'reduceFlashes', 'vibration', 'reduceWeather', 'reduceCameraMotion', 'invertCameraY', 'invertCameraX', 'steerSensitivity', 'cameraSensitivity', 'deadzone', 'showTutorial', 'controlHints', 'uiScale', 'rearView', 'captions', 'course', 'courseLength', 'difficulty', 'biome'] as const;
+
 export class PlaytestLog {
   readonly entries: PlaytestEntry[] = [];
   private t = 0;
@@ -50,7 +53,12 @@ export class PlaytestLog {
   }
 
   runStarted(course: string, settings: Record<string, unknown>) {
-    this.push({ t: +this.t.toFixed(2), kind: 'run', course, settings: { ...settings } });
+    // (round 6, Gitar: the log held the player-typed custom seed text, though the kit promises no typed
+    // text) only the allow-listed, non-identifying settings are kept; the course id carries the seed's
+    // number, never its text
+    const kept: Record<string, unknown> = {};
+    for (const k of PLAYTEST_SETTINGS) if (k in settings) kept[k] = settings[k];
+    this.push({ t: +this.t.toFixed(2), kind: 'run', course, settings: kept });
     this.sinceSample = Infinity;
   }
 

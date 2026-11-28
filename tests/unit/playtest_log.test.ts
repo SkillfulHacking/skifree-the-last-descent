@@ -41,3 +41,26 @@ describe('PlaytestLog', () => {
     expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|localStorage/);
   });
 });
+
+describe('playtest log privacy (round 6, Gitar)', () => {
+  it('never records the custom seed text or the bindings, only allow-listed settings', async () => {
+    const { PlaytestLog } = await import('../../src/game/playtestLog');
+    const { DEFAULT_SETTINGS } = await import('../../src/core/settings');
+    const log = new PlaytestLog();
+    log.runStarted('SEED-1234-SPR@WHITE', { ...DEFAULT_SETTINGS, customSeed: 'Jane Doe' } as unknown as Record<string, unknown>);
+    const json = JSON.stringify(log.toJSON());
+    expect(json).not.toContain('Jane Doe');
+    expect(json).not.toContain('customSeed');
+    expect(json).not.toContain('bindings');
+    expect(json).toContain('"difficulty"');
+  });
+});
+
+describe('build_info root (round 6, Gitar)', () => {
+  it('turns the module URL into a file path (a path with spaces is not left %20-encoded)', async () => {
+    const fs = (await import('node:fs' as string)) as { readFileSync(p: string, e: string): string };
+    const src = fs.readFileSync('tools/lib/build_info.mjs', 'utf8');
+    expect(src).toMatch(/fileURLToPath\(new URL\('\.\.\/\.\.', import\.meta\.url\)\)/);
+    expect(src).not.toMatch(/import\.meta\.url\)\.pathname/);
+  });
+});

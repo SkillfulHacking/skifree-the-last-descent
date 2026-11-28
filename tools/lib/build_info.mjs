@@ -6,8 +6,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(new URL('../..', import.meta.url).pathname);
+// (round 6, Gitar: URL.pathname keeps %20 for a path with spaces) a real file path
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
 function gitDir(root) {
   const g = join(root, '.git');
