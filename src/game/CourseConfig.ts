@@ -287,7 +287,7 @@ export function buildMountain(c: CourseConfig): Mountain {
  *  - Hard's snowballs.
  */
 export function difficultySummary(d: Difficulty, biome: BiomeId): string {
-  if (d === 'normal') return 'The standard pursuit and weather for this location';
+  if (d === 'normal') return 'The standard pursuit and weather';
   const parts: string[] = [];
   const caps = capabilitiesOf(getBiome(biome)) as { hazards?: { intensity?: Partial<Record<Difficulty, number>>; builds?: { amount: Partial<Record<Difficulty, number>> } } };
   const hz = caps.hazards;
