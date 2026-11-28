@@ -1,12 +1,15 @@
 # Round-6 candidate
 
-**Frozen source:** `e0066df` (branch `pass5-whiteout`, draft PR #9). Its `dist/build-info.json` srcHash is `88c0fb19fb3a40dc`.
+**Frozen source:** `adc28b1` (branch `pass5-whiteout`, draft PR #9).
+- It differs from `e0066df` only in `src/game/playtestLog.ts` (the Gitar privacy fix: allow-listed settings, active only with `?playtest`) and in `tools/lib/build_info.mjs`.
+- The unit, tsc, build and browser suites are re-run on `adc28b1`; see `candidate/e2e/gate_summary.log`, "final candidate" section.
 
 **Two source states appear in the evidence:**
 - **`610de8e`** (srcHash `6a45bf81fc0c7a6a`): the strict evidence runs, the hand-off strips, the art captures (C3) and the frozen-tree balance.
   - `git diff 610de8e e0066df -- src` changes one string: the Normal difficulty note in the menu, from "The standard pursuit and weather for this location" to "The standard pursuit and weather".
   - None of these renders shows the menu, and the balance simulator never reads the note.
-- **`e0066df`**: the unit, tsc, build and browser suites and the perf runs (see the logs).
+- **`e0066df`**: the perf runs. A complete browser-suite pass (12 specs, 40 tests) also ran on it.
+- **`adc28b1`**: the final unit, tsc, build and browser runs.
 
 **Why the SHA moved twice during the gate:**
 - **1st move.** The gate's browser run on `0561134`/`02b1cb0` found that `menu.spec` matched two rows for "Mountain". The new Normal difficulty note said "for this mountain". The note was changed (`610de8e`).
@@ -146,9 +149,21 @@ For Hard, see `../balance/r6/README.md` §5. In short:
 - **`strip_high/`:** hand-off strips for the three locations.
 - **`../art/candidate/C3/`:** the rim stretches in clear and storm weather.
 
-**Performance (`candidate/perf/`):** see `perf/README` once the runs on `e0066df` finish.
+**Performance (`candidate/perf/README.md`, 6 km per run):**
+- Whiteout: 7 gross program links in play, 0 re-links.
+- 12 CPU frames over 16 ms on high, 2 on low.
+- Largest cave slice 11–17 ms.
+- Endless memory is flat over 60 km.
+- The ≤ 2-link and no-frame-over-16-ms targets are not met.
 
-**CI on the pushed head:** SonarCloud, Gitar and `test`. The check results are listed in `gate_summary.log` and `CONSOLIDATED.md`.
+**CI on `adc28b1`:**
+- SonarCloud Quality Gate passed: 0 new issues, 0 hotspots.
+- `test` passed.
+- Gitar: Approved, 11/11 findings closed.
+  - The last two were fixed in code, each with a regression test in `playtest_log.test`:
+    - the playtest log recorded the custom seed text;
+    - `build_info` used `URL.pathname`.
+  - Nothing was dismissed or unblocked.
 
 ## Not done and known open
 - **The human playtest (ruling 3): not run.** The owner needs real players.
