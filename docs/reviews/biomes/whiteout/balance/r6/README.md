@@ -151,7 +151,13 @@ Before this round, Whiteout Hard Sprint was too easy for the weather reader (100
 | 1.04 | 83 / 62 | 21 / 25 | 50 / 50 | 29 / 4 | lost, won |
 | 1.07 | 58 / 50 | 17 / 25 | 29 / 21 | 12 / 0 | lost, lost |
 
-The response is steep: 2% of Yeti pace moves Whiteout Hard Standard keyboard wins from 33% to 4%. Both locations now use **1.02**, the largest value that keeps Classic Hard winnable and both techniques inside or near the bands. Held-out validation on R6V is in `validate2/`.
+The response is steep: 2% of Yeti pace moves Whiteout Hard Standard keyboard wins from 33% to 4%. Both locations now use **1.02**.
+
+**Correction (after review B, B6-1).** An earlier version of this paragraph said 1.02 was "the largest value that keeps Classic Hard winnable", which is wrong. The sweep's "Classic Hard" column covers **Standard** only. Classic Hard **Sprint** behaves differently:
+- At 1.02 it is lost in Fjord and Whiteout by every technique, with 0 crashes. It was won at 1.00.
+- Reviewer B measured it as won at 1.01, by 4.6–6 m.
+
+So 1.02 breaks the "Classic Hard winnable in all locations" requirement for Sprint. Round 7 must re-tune it. Held-out validation on R6V is in `validate2/`.
 
 ### Storm build-up cue (review B5-1)
 Whiteout Hard's storms strengthen past 3 km (×1.5 by 8 km), and until now nothing told the player. A caption now appears when the build-up begins and again when it peaks (`GameSession`, test `storm_build_cue`).
