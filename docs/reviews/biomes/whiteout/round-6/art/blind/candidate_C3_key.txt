@@ -1,0 +1,6 @@
+frame_1 = classic_sprint_2_storm
+frame_2 = classic_sprint_0_clear
+frame_3 = classic_sprint_1_storm
+frame_4 = classic_sprint_2_clear
+frame_5 = classic_sprint_0_storm
+frame_6 = classic_sprint_1_clear
