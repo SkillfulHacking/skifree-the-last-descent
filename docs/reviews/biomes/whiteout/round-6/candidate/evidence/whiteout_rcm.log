@@ -1,0 +1,44 @@
+[218s] course verified SEED-3403625622-SPR@WHITE normal
+[228s] course {"L":3000,"cave":{"index":0,"caveZ":260,"triggerZ":282,"foreshadowZ":180,"anchor":{"z":260,"centerX":6.185433809964871,"side":-1,"d":46},"chaseEndZ":3000,"checkpointZ":null,"speedMul":1},"rimSide":1}
+[514s] shot 01_clear_window clear s=0.00 
+[750s] shot 02_wall_far clear s=0.00 
+[978s] shot 03_wall_near clear s=0.00 
+[1195s] shot 04_build build s=0.81 
+[1436s] shot 05_storm storm s=0.82 
+[1701s] shot 06_easing ease s=0.07 
+[1958s] shot 07_clearing clear s=0.00 
+[2275s] shot 08_cornice_edge clear s=0.00 
+[2423s] shot 09_valley_view clear s=0.00 
+[2536s] shot 10_crest clear s=0.00 
+[2757s] shot 11_ridge_overview clear s=0.00 
+[2801s] rim {"z":1380,"d":54.79364705379366}
+[3093s] shot 27_play_rim_clear clear s=0.00 
+[3393s] shot 28_play_rim_storm storm s=0.84 
+[3406s] row {"z":1201.4536421000957,"gap":11.2120708115858,"line":-3.8440111865761715}
+[3737s] shot 29_play_drift_row_storm storm s=0.86 
+[3804s] course verified SEED-3403625622-SPR@WHITE normal
+[3842s] cinematic true
+[4058s] shot 12_cave_mouth clear s=0.00 
+[4294s] shot 13_cave_emerge clear s=0.00 
+[4608s] shot 14_cave_roar clear s=0.00 
+[4786s] shot 15_cave_setup clear s=0.00 
+[4957s] shot 15b_cave_turn clear s=0.00 
+[5042s] gap true
+[5265s] shot 16_storm_chase storm s=0.90 
+[5538s] shot 17_yeti_silhouette storm s=0.90 
+[5679s] course verified SEED-3403625622-SPR-H@WHITE hard
+[5723s] throw true
+[5989s] shot 18_hard_snowball_fog storm s=0.84 
+[6131s] course verified SEED-3403625622-SPR@WHITE normal
+[6317s] shot 19_station_approach storm s=0.82 
+[6328s] finish true
+[6483s] shot 20_v_arrive storm s=0.90 
+[6636s] shot 21_v_welcome storm s=0.80 
+[6812s] shot 22_v_lantern storm s=0.83 
+[7011s] shot 23_v_yeti_white storm s=0.88 
+[7263s] shot 24_v_yeti_light storm s=0.92 
+[7557s] shot 24c_v_yeti_recoil storm s=0.94 
+[7812s] shot 24b_v_yeti_leaves storm s=0.94 
+[7931s] shot 25_v_break storm s=0.87 
+[8042s] shot 26_v_reveal storm s=0.82 
+[8042s] done; page errors: 0
