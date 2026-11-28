@@ -20,4 +20,9 @@ describe('difficulty summaries', () => {
     expect(s).toMatch(/storms build over long courses/);
     expect(s).toMatch(/snowballs/);
   });
+  // (round 6 gate: the Normal note said 'for this mountain', so the menu's Mountain row was no longer the
+  // only row holding that word — menu.spec's Mountain ▶ matched two rows)
+  it('no note uses the word of another menu row (Mountain)', () => {
+    for (const b of ['alpine', 'fjord', 'whiteout'] as const) for (const d of ['relaxed', 'normal', 'hard'] as const) expect(difficultySummary(d, b)).not.toMatch(/mountain/i);
+  });
 });
