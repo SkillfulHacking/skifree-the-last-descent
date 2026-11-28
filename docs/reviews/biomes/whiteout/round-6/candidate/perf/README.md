@@ -39,7 +39,10 @@
 - 0.99 physical/STANDARD
 - 1.42 depth
 
-Round 6 added warm-up probes for the rocks, spires, rim-lamp points and the wand, plus a blizzard-curtain pool. That brought it from 10 links and 1 re-link (pre-warm-up, same tool, `../../perf/whiteout_high_6km_446c7ab.json`) to 7 and 0.
+Round 6 added warm-up probes for the rocks, spires, rim-lamp points and the wand, plus a blizzard-curtain pool. The link counts, before and after:
+- **Before the probes:** an earlier run of the same tool, whose output was not kept in the repository, showed 10 links and 1 re-link.
+- **After the probes:** `../../perf/whiteout_high_6km_446c7ab.json` shows 7 and 0.
+- (Corrected after review D: an earlier draft cited that file as the "before" figure.)
 
 **Against the targets (round-5 review D):**
 
