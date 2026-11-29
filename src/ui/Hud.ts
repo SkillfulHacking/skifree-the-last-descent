@@ -52,6 +52,7 @@ export class Hud {
   private yetiWrap: HTMLDivElement;
   private yetiBar: HTMLDivElement;
   private yetiLabel: HTMLDivElement;
+  private edge: HTMLDivElement;
   private prompt: HTMLDivElement;
   private trick: HTMLDivElement;
   private air: HTMLDivElement;
@@ -106,6 +107,9 @@ export class Hud {
 
     this.weatherPill = el('div', 'hud-weather hidden', this.root);
     this.air = el('div', 'hud-air', this.root);
+    // (round 7, owner priority 2) the ridge edge's side marker: steady chevrons at the screen edge on the drop side
+    this.edge = el('div', 'hud-edge', this.root);
+    this.edge.setAttribute('aria-hidden', 'true');
     this.trick = el('div', 'hud-trick', this.root);
     this.prompt = el('div', 'hud-prompt', this.root);
     this.center = el('div', 'hud-center', this.root);
@@ -204,6 +208,18 @@ export class Hud {
    * under the inset; if it would reach the helmet it shrinks, and if it would then be too small to read
    * it moves to the left half of the screen, beside the skier, at its full size.
    */
+  /**
+   * (round 7, owner priority 2) the ridge edge is close: chevrons pointing at it on `side` (-1 left, 1 right),
+   * opacity = `level` (0 hides it). Steady: no pulse, so Reduce Flashes needs nothing special.
+   */
+  setEdge(level: number, side: -1 | 1) {
+    const l = Math.max(0, Math.min(1, level));
+    this.edge.style.opacity = l.toFixed(2);
+    this.edge.classList.toggle('left', side < 0);
+    this.edge.classList.toggle('right', side > 0);
+    this.edge.textContent = side < 0 ? '‹‹ EDGE' : 'EDGE ››';
+  }
+
   fitRun(headY: number) {
     const el = this.center;
     if (!el.classList.contains('run')) return;

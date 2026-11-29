@@ -69,6 +69,8 @@ export function markerSpots(m: Mountain, z0: number, z1: number): MarkerSpot[] {
 interface Chunk {
   /** (round 7, prototype F) the rock needles in the drop, or null */
   towers: THREE.InstancedMesh | null;
+  /** (round 7) the rope along the rim, or null */
+  rope: THREE.Line | null;
   /** (round 5) spindrift veils off the lip */
   veils: THREE.Mesh | null;
   group: THREE.Group;
@@ -95,6 +97,8 @@ export const LAMP_CALM = { value: 0 };
 export const RIM_SPINDRIFT_ON = false;
 /** (round 6, W-065) steady red rim lights: on every `every`-th wand, `height` m up, `size` m across */
 export const RIM_LAMPS = { on: true, every: 1, height: 3.5, size: 3.2, stormGrow: 1.2 };
+/** (round 7) the rope between the rim wands: drawn over the fog, red-orange */
+export const RIM_ROPE = { on: true, height: 1.0, color: 0xff6a3d, opacity: 0.8 };
 let lampTex: THREE.Texture | null = null;
 function lampTexture(): THREE.Texture {
   if (lampTex) return lampTex;
@@ -120,6 +124,7 @@ export class WhiteoutScenery implements SceneryView {
   private poleMat: THREE.MeshStandardMaterial;
   private wandMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: new THREE.Color(0.3, 0.22, 0.0), emissiveIntensity: 0.35 });
   private m: Mountain;
+  private ropeMat: THREE.LineBasicMaterial;
   private rimLampMat: THREE.PointsMaterial;
   private sky = new StormSky();
   private snow: BlowingSnow;
@@ -133,6 +138,7 @@ export class WhiteoutScenery implements SceneryView {
   constructor(ctx: SceneryContext) {
     this.m = ctx.mountain;
     this.snowMat = ctx.terrainMaterial ?? null;
+    this.ropeMat = new THREE.LineBasicMaterial({ color: RIM_ROPE.color, transparent: true, opacity: RIM_ROPE.opacity, fog: false, depthWrite: false });
     this.rimLampMat = new THREE.PointsMaterial({ size: RIM_LAMPS.size, map: lampTexture(), color: new THREE.Color(1.0, 0.1, 0.06), transparent: true, depthWrite: false, fog: false, sizeAttenuation: true });
     this.group.name = 'whiteout-scenery';
     this.snow = new BlowingSnow(ctx.quality);
@@ -231,6 +237,7 @@ export class WhiteoutScenery implements SceneryView {
     }
     let wands: THREE.InstancedMesh | null = null;
     let rimLamps: THREE.Points | null = null;
+    let rope: THREE.Line | null = null;
     const ws = wandSpots(this.m, k * CHUNK, (k + 1) * CHUNK);
     if (ws.length) {
       wands = new THREE.InstancedMesh(wandGeometry(), this.wandMat, ws.length);
@@ -241,6 +248,17 @@ export class WhiteoutScenery implements SceneryView {
       });
       wands.instanceMatrix.needsUpdate = true;
       group.add(wands);
+      // (round 7, owner priority 2: the storm hid the edge) a rope strung between the wands, drawn over the
+      // fog like the lamps: in a whiteout the drop's edge is a continuous line, not just a row of lights
+      if (RIM_ROPE.on && ws.length > 1) {
+        const rp = new Float32Array(ws.length * 3);
+        ws.forEach((w, i) => rp.set([w.x, w.y + RIM_ROPE.height, w.z], i * 3));
+        const rg = new THREE.BufferGeometry();
+        rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+        rope = new THREE.Line(rg, this.ropeMat);
+        rope.frustumCulled = false;
+        group.add(rope);
+      }
       // (round 6, W-065 storm: the wands wash out to specks in a whiteout) a steady red light on each
       // wand (RIM_LAMPS), drawn over the fog like the trail lamps: in a storm the drop's edge is a row of red
       // lights on the left, the way down a row of amber ones. Steady (never pulsing: Reduce flashes)
@@ -262,7 +280,7 @@ export class WhiteoutScenery implements SceneryView {
       group.add(towers);
     }
     this.group.add(group);
-    this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps, towers });
+    this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps, towers, rope });
   }
 
   private drop(k: number, ch: Chunk) {
@@ -272,6 +290,7 @@ export class WhiteoutScenery implements SceneryView {
     ch.lampMat.dispose();
     ch.cornice?.geometry.dispose();
     ch.towers?.dispose();
+    ch.rope?.geometry.dispose();
     ch.veils?.geometry.dispose();
     ch.wands?.dispose();
     ch.rimLamps?.geometry.dispose();
@@ -326,7 +345,7 @@ export class WhiteoutScenery implements SceneryView {
       const wand = new THREE.InstancedMesh(wandGeometry(), this.wandMat, 1);
       wand.setMatrixAt(0, new THREE.Matrix4());
       this.probeGeos.push(wand.geometry);
-      this.probes.add(...this.rocks.warmupProbes(), new THREE.Points(dot, this.rimLampMat), wand);
+      this.probes.add(...this.rocks.warmupProbes(), new THREE.Points(dot, this.rimLampMat), wand, new THREE.Line(dot, this.ropeMat));
       for (const o of this.probes.children) o.frustumCulled = false;
       this.group.add(this.probes);
     }
@@ -348,6 +367,7 @@ export class WhiteoutScenery implements SceneryView {
     this.poleMat.dispose();
     this.wandMat.dispose();
     this.rimLampMat.dispose();
+    this.ropeMat.dispose();
     for (const g of this.probeGeos) g.dispose();
     this.sky.dispose();
     this.snow.dispose();

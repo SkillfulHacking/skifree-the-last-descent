@@ -11,6 +11,13 @@ import { capabilitiesOf } from '../world/capabilities';
 export const VIEWPOINT_POINTS = 500;
 /** soft (location) caption priorities: a higher one replaces a lower one still on screen */
 export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
+/**
+ * (round 7, owner priority 2) the ridge edge warning, through several channels so a storm never leaves the
+ * player with captions alone: HUD chevrons on the drop side, an updraft sound from the rim, a rumble tick
+ * (vibration setting) and a caption (captions setting). It starts `far` m from the rim in a full storm
+ * (`clearFar` m in clear weather, where the rim is in plain view), full at `near` m.
+ */
+export const EDGE_WARN = { far: 22, clearFar: 9, near: 4, soundEvery: 2.2, captionEvery: 20 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
 import { PHYS_DT, SkierPhysics, type SkierEvent, type SkierInput, DRIFT_MIN_SPEED, poleEffect } from '../physics/SkierPhysics';
@@ -370,6 +377,7 @@ export class GameSession implements Stage {
     }
     if (this.sinceLanding >= 0) this.sinceLanding += dt;
     this.updatePresence(dt);
+    this.updateEdgeWarning(dt);
     this.updateTutorial(dt);
     this.updateHud(dt);
     this.updateAudio(dt);
@@ -1325,6 +1333,43 @@ export class GameSession implements Stage {
       if (!this.hud.captionText) this.hud.caption('[a roar, far behind you]', 2);
     }
   }
+
+  private edgeLevel = 0;
+  private edgeSoundAt = -Infinity;
+  private edgeCaptionAt = -Infinity;
+  /** (round 7) presentation only: nothing here touches the skier or the rim guard */
+  private updateEdgeWarning(dt: number) {
+    const m = this.world.mountain;
+    const s = this.phys.s;
+    const rimX = m.ridgeRimX(s.pos.z);
+    const playing = this.run.simulating && !s.crashed && (this.run.phase === 'chase' || this.run.phase === 'free');
+    let target = 0;
+    let side: -1 | 1 = 1;
+    if (playing && Number.isFinite(rimX)) {
+      const dist = -m.beyondRidgeRim(s.pos.x, s.pos.z);
+      const storm = this.weatherAudio()?.storm ?? 0;
+      const far = EDGE_WARN.clearFar + (EDGE_WARN.far - EDGE_WARN.clearFar) * clamp(storm, 0, 1);
+      const dropDir = Math.sign(rimX - s.pos.x) || 1;
+      const toward = clamp((s.vel.x * dropDir) / 4, 0, 1);
+      target = smoothstep(far, EDGE_WARN.near, dist) * (0.55 + 0.45 * toward);
+      // which side of the screen: the camera's right is forward × up = (−fwd.z, 0, fwd.x)
+      const fwd = this.camera.getWorldDirection(this.vFwd);
+      side = -fwd.z * dropDir >= 0 ? 1 : -1;
+      if (target > 0.5 && this.time - this.edgeSoundAt > EDGE_WARN.soundEvery) {
+        this.edgeSoundAt = this.time;
+        this.tmpEdge.set(rimX, m.heightAt(rimX, s.pos.z), s.pos.z + 6);
+        this.audio.playCue('edge-updraft', this.tmpEdge);
+        this.rumble?.(0, 0.35, 70);
+      }
+      if (target > 0.7 && this.time - this.edgeCaptionAt > EDGE_WARN.captionEvery) {
+        this.edgeCaptionAt = this.time;
+        this.envCaption(`[wind rushing up the drop, on your ${side < 0 ? 'left' : 'right'}]`, 2.4, 'edge', CAPTION_PRIORITY.warning);
+      }
+    }
+    this.edgeLevel = this.edgeLevel + (target - this.edgeLevel) * Math.min(1, dt * 6);
+    this.hud.setEdge(this.edgeLevel < 0.03 ? 0 : this.edgeLevel, side);
+  }
+  private tmpEdge = new THREE.Vector3();
 
   private updateHud(dt: number) {
     // (W-088) the settings are read live: a change in the pause menu applies at once
