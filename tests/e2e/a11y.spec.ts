@@ -70,24 +70,40 @@ for (const ui of [1, 1.5]) {
     await page.setViewportSize({ width: 1280, height: 720 });
     const errors = await boot(page, { ...base, uiScale: ui });
     await toHandoff(page);
-    const r = await page.evaluate(() => {
-      const el = document.querySelector('.hud-center.run') as HTMLElement;
-      // (round 6, review E5-2) the glyphs themselves (a Range over the text), not the full-width line box
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const g = range.getBoundingClientRect();
-      const inset = document.querySelector('.rear-view')!.getBoundingClientRect();
-      const sk = (window as unknown as W).__skifree.skierScreen()!;
-      return { top: g.top, bottom: g.bottom, left: g.left, right: g.right, insetBottom: inset.bottom, insetLeft: inset.left, insetRight: inset.right, h: innerHeight, sk };
-    });
-    console.log(`UI ${ui}: inset bottom ${r.insetBottom.toFixed(0)}, RUN. ${r.left.toFixed(0)}–${r.right.toFixed(0)} × ${r.top.toFixed(0)}–${r.bottom.toFixed(0)}, skier x ${r.sk.x0.toFixed(0)}–${r.sk.x1.toFixed(0)}, helmet y ${r.sk.headY.toFixed(0)}`);
-    const overlapX = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
-    // clear of the inset: below it, or beside it
-    expect(r.top >= r.insetBottom - 1 || !overlapX(r.left, r.right, r.insetLeft, r.insetRight)).toBe(true);
-    // clear of the skier as the game projects him: above his helmet, or beside him
-    expect(r.bottom <= r.sk.headY || !overlapX(r.left, r.right, r.sk.x0, r.sk.x1)).toBe(true);
-    // and on screen, readable
-    expect(r.bottom - r.top).toBeGreaterThan(40);
+    // (round 7, review E6-1: the test saw one frame; round 6's RUN. shrank, then jumped) sample the whole
+    // 2 s window: every frame clear of the inset and the helmet, the size never growing, no sideways jump
+    const samples: { top: number; bottom: number; left: number; right: number; headY: number; x0: number; x1: number; insetBottom: number; insetLeft: number; insetRight: number }[] = [];
+    for (let i = 0; i < 12; i++) {
+      samples.push(
+        await page.evaluate(() => {
+          const el = document.querySelector('.hud-center.run') as HTMLElement | null;
+          if (!el) return { top: NaN, bottom: NaN, left: NaN, right: NaN, headY: NaN, x0: NaN, x1: NaN, insetBottom: NaN, insetLeft: NaN, insetRight: NaN };
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const g = range.getBoundingClientRect();
+          const inset = document.querySelector('.rear-view')!.getBoundingClientRect();
+          const sk = (window as unknown as W).__skifree.skierScreen()!;
+          return { top: g.top, bottom: g.bottom, left: g.left, right: g.right, headY: sk.headY, x0: sk.x0, x1: sk.x1, insetBottom: inset.bottom, insetLeft: inset.left, insetRight: inset.right };
+        }),
+      );
+      await page.evaluate(() => (window as unknown as W).__skifree.frames(5));
+    }
+    const shown = samples.filter((q) => Number.isFinite(q.top));
+    console.log(`UI ${ui}: RUN. over the window ${shown.map((q) => `${q.left.toFixed(0)},${q.top.toFixed(0)} h${(q.bottom - q.top).toFixed(0)}`).join(' | ')}`);
+    expect(shown.length).toBeGreaterThan(3);
+    const ov = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
+    for (const q of shown) {
+      expect(q.top >= q.insetBottom - 1 || !ov(q.left, q.right, q.insetLeft, q.insetRight)).toBe(true);
+      expect(q.bottom <= q.headY || !ov(q.left, q.right, q.x0, q.x1)).toBe(true);
+    }
+    for (let i = 1; i < shown.length; i++) {
+      expect(shown[i]!.bottom - shown[i]!.top).toBeLessThanOrEqual(shown[i - 1]!.bottom - shown[i - 1]!.top + 1);
+      expect(Math.abs(shown[i]!.left - shown[i - 1]!.left)).toBeLessThan(40);
+    }
+    // and on screen, readable (round 6, review E5-2: the glyphs themselves, not the line box)
+    const r = shown[0]!;
+    console.log(`UI ${ui}: inset bottom ${r.insetBottom.toFixed(0)}, RUN. ${r.left.toFixed(0)}–${r.right.toFixed(0)} × ${r.top.toFixed(0)}–${r.bottom.toFixed(0)}, skier x ${r.x0.toFixed(0)}–${r.x1.toFixed(0)}, helmet y ${r.headY.toFixed(0)}`);
+    for (const q of shown) expect(q.bottom - q.top).toBeGreaterThan(40);
     expect(r.left).toBeGreaterThanOrEqual(0);
     expect(errors).toEqual([]);
   });

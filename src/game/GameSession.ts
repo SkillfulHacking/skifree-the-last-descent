@@ -831,6 +831,7 @@ export class GameSession implements Stage {
     this.onCaveSeen?.();
     this.chaseMinGap = Infinity;
     this.sinceControl = 0;
+    this.hud.resetRunFit();
     this.presence = new ChasePresence(this.world.seed + (this.run.encounter?.index ?? 0));
     if (this.run.encounter) this.events.emit({ type: 'YetiEncountered', encounter: this.run.encounter.index, difficulty: this.world.course.difficulty });
     this.hud.setSkipHint(null);
@@ -1383,6 +1384,7 @@ export class GameSession implements Stage {
     this.hud.setEdge(this.edgeLevel < 0.03 ? 0 : this.edgeLevel, side);
   }
   private tmpEdge = new THREE.Vector3();
+  private tmpFeet = new THREE.Vector3();
 
   private updateHud(dt: number) {
     // (W-088) the settings are read live: a change in the pause menu applies at once
@@ -1395,10 +1397,15 @@ export class GameSession implements Stage {
     const enc = this.run.encounter;
     const nextRefuge = this.endless ? (enc?.checkpointZ ?? null) : null;
     // (round 6, W-103) RUN. between the rear-view inset and the skier's helmet, wherever the camera puts him
-    if (this.run.phase === 'chase' && this.sinceControl < 2) {
+    const playingView = this.run.simulating && (this.run.phase === 'chase' || this.run.phase === 'free');
+    if (playingView) {
       const h = this.skier.getHeadTopWorldPosition(this.tmpHead).project(this.camera);
-      this.hud.fitRun(((1 - h.y) / 2) * innerHeight);
-    }
+      const headY = ((1 - h.y) / 2) * innerHeight;
+      if (this.run.phase === 'chase' && this.sinceControl < 2) this.hud.fitRun(headY);
+      // (round 7, E6-3) and the caption off him
+      const f = this.skier.root.getWorldPosition(this.tmpFeet).project(this.camera);
+      this.hud.placeCaption(headY, ((1 - f.y) / 2) * innerHeight);
+    } else this.hud.resetCaptionPlace();
     this.hud.update(dt, {
       speedKmh: s.speed * 3.6,
       distanceToFinish: L - s.pos.z,
