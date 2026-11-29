@@ -1,0 +1,110 @@
+[
+ {
+  "gap": 20,
+  "own": 16.5,
+  "near": 0,
+  "far": 0,
+  "capRise": 0,
+  "predicted": 16.5,
+  "measured": 16.5
+ },
+ {
+  "gap": 40,
+  "own": 16.5,
+  "near": 0,
+  "far": 0,
+  "capRise": 0,
+  "predicted": 16.5,
+  "measured": 16.5
+ },
+ {
+  "gap": 60,
+  "own": 16.5,
+  "near": 0,
+  "far": 0,
+  "capRise": 0,
+  "predicted": 16.5,
+  "measured": 16.5
+ },
+ {
+  "gap": 80,
+  "own": 16.5,
+  "near": 0.67,
+  "far": 0,
+  "capRise": 0,
+  "predicted": 17.17,
+  "measured": 17.17
+ },
+ {
+  "gap": 100,
+  "own": 16.5,
+  "near": 2.33,
+  "far": 0,
+  "capRise": 0,
+  "predicted": 18.83,
+  "measured": 18.83
+ },
+ {
+  "gap": 120,
+  "own": 16.5,
+  "near": 4.5,
+  "far": 0.95,
+  "capRise": 0.81,
+  "predicted": 21.95,
+  "measured": 21.95
+ },
+ {
+  "gap": 140,
+  "own": 16.5,
+  "near": 6.67,
+  "far": 3.9,
+  "capRise": 3.35,
+  "predicted": 27.07,
+  "measured": 27.07
+ },
+ {
+  "gap": 160,
+  "own": 16.5,
+  "near": 8.33,
+  "far": 6.55,
+  "capRise": 5.62,
+  "predicted": 31.39,
+  "measured": 31.39
+ },
+ {
+  "gap": 180,
+  "own": 16.5,
+  "near": 9,
+  "far": 7,
+  "capRise": 6,
+  "predicted": 32.5,
+  "measured": 32.5
+ },
+ {
+  "gap": 200,
+  "own": 16.5,
+  "near": 9,
+  "far": 7,
+  "capRise": 6,
+  "predicted": 32.5,
+  "measured": 32.5
+ },
+ {
+  "gap": 250,
+  "own": 16.5,
+  "near": 9,
+  "far": 7,
+  "capRise": 6,
+  "predicted": 32.5,
+  "measured": 32.5
+ },
+ {
+  "gap": 300,
+  "own": 16.5,
+  "near": 9,
+  "far": 7,
+  "capRise": 6,
+  "predicted": 32.5,
+  "measured": 32.5
+ }
+]

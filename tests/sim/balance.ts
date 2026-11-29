@@ -212,6 +212,8 @@ export function measure(spec: RunSpec): RunResult {
     environment: env,
     yetiSpeed: yetiSpeedFor(spec.diff, spec.biome),
     maxTime: spec.len === 'sprint' ? 900 : 2400,
+    // (round 7) Endless: the first 12 km (several encounters, the later ones escalated)
+    maxZ: spec.len === 'endless' ? 12000 : undefined,
     snowballs: spec.diff === 'hard',
     dodge: spec.diff === 'hard' && (DODGE.model ?? true),
     trace: (_e, ct, sk, yeti, start) => {

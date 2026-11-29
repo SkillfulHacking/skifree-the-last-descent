@@ -103,6 +103,8 @@ export const YETI = {
     huntMax: 11,
     recover: 6,
     windedPace: 0.94,
+    /** (v2) after a winded spell, at least this long tracking before he can hunt again (fewer state changes) */
+    rest: 8,
   },
   lungeRange: 13,
   lungeBoost: 7,
@@ -179,6 +181,7 @@ export class YetiAI {
   pursuitState: PursuitState = 'tracking';
   effort = 0;
   private stateTime = 0;
+  private restLeft = 0;
   /** (round 7) the last state change, for the presentation layer (cleared when read) */
   stateChanged: PursuitState | null = null;
   /** the telegraphed sprint (YETI.pursuit.sprintEvery): 'tell' while he rears and roars, 'sprint' while it runs */
@@ -228,6 +231,7 @@ export class YetiAI {
     this.pursuitState = 'tracking';
     this.effort = 0;
     this.stateTime = 0;
+    this.restLeft = 0;
     this.stateChanged = null;
     if (leapVelocity) {
       this.airborne = true;
@@ -411,6 +415,7 @@ export class YetiAI {
   private stepStates(dt: number, gap: number, own: number, terr: number): number {
     const S = YETI.states;
     this.stateTime += dt;
+    this.restLeft = Math.max(0, this.restLeft - dt);
     const st = this.pursuitState;
     if (st === 'lunging') {
       // the lunge is resolved by the caller; effort eases off meanwhile
@@ -418,7 +423,7 @@ export class YetiAI {
       if (gap > S.closeExit) this.setPursuitState(gap > S.huntEnter ? 'tell' : 'tracking');
     } else if (st === 'tracking') {
       if (gap < S.closeEnter) this.setPursuitState('closing');
-      else if (gap > S.huntEnter) this.setPursuitState('tell');
+      else if (gap > S.huntEnter && this.restLeft <= 0) this.setPursuitState('tell');
     } else if (st === 'tell') {
       if (gap < S.huntExit) this.setPursuitState('tracking');
       else if (this.stateTime >= S.tell) this.setPursuitState('hunting');
@@ -426,7 +431,10 @@ export class YetiAI {
       if (gap < S.huntExit) this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
       else if (this.stateTime >= S.huntMax) this.setPursuitState('winded');
     } else if (st === 'winded') {
-      if (this.stateTime >= S.recover) this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
+      if (this.stateTime >= S.recover) {
+        this.restLeft = S.rest;
+        this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
+      }
     }
     const target = this.pursuitState === 'hunting' ? 1 : 0;
     this.effort = target > this.effort ? Math.min(target, this.effort + S.effortUp * dt) : Math.max(target, this.effort - S.effortDown * dt);

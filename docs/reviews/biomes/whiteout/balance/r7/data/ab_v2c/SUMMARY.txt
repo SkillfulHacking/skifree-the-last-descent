@@ -1,0 +1,25 @@
+cell                                legacy win  states win | L medMin S medMin | L vmax S vmax | S %hunt | same-seed flips L→S
+expert  alpine   hard   sprint      50% n12     67%      |       17       20 |   24.0   27.3 |     12% | -0 +2
+expert  alpine   hard   standard    17% n12     17%      |        6        8 |   24.4   27.4 |     11% | -2 +2
+expert  alpine   normal sprint     100% n12    100%      |       72       72 |   26.4   26.3 |     44% | -0 +0
+expert  alpine   normal standard   100% n12    100%      |       78       78 |   30.5   26.3 |     46% | -0 +0
+expert  fjord    hard   sprint      67% n12     50%      |       15        8 |   21.1   24.3 |     12% | -2 +0
+expert  fjord    hard   standard    25% n12     17%      |        6        9 |   21.8   25.8 |     16% | -2 +1
+expert  fjord    normal sprint     100% n12    100%      |       67       67 |   22.7   25.5 |     40% | -0 +0
+expert  fjord    normal standard   100% n12    100%      |       66       69 |   24.1   25.5 |     44% | -0 +0
+expert  whiteout hard   sprint      83% n12     83%      |       30       26 |   21.6   26.5 |     15% | -1 +1
+expert  whiteout hard   standard    50% n12     42%      |        7        5 |   22.4   27.0 |     21% | -2 +1
+expert  whiteout normal sprint     100% n12    100%      |       69       62 |   22.9   26.5 |     33% | -0 +0
+expert  whiteout normal standard   100% n12    100%      |       70       64 |   24.1   26.5 |     40% | -0 +0
+sloppy  alpine   hard   sprint       8% n12      0%      |        7        5 |   22.8   24.1 |      2% | -1 +0
+sloppy  alpine   hard   standard     0% n12      0%      |        7        7 |   21.9   22.4 |      1% | -0 +0
+sloppy  alpine   normal sprint     100% n12    100%      |       64       64 |   23.7   26.3 |     39% | -0 +0
+sloppy  alpine   normal standard    92% n12     92%      |       59       67 |   24.9   26.3 |     41% | -0 +0
+sloppy  fjord    hard   sprint       0% n12      0%      |        8        9 |   20.3   20.6 |      1% | -0 +0
+sloppy  fjord    hard   standard     0% n12      0%      |        6        7 |   19.6   19.5 |      0% | -0 +0
+sloppy  fjord    normal sprint      67% n12     75%      |       36       36 |   20.5   24.2 |     16% | -0 +1
+sloppy  fjord    normal standard    17% n12     17%      |        8        9 |   21.5   25.5 |     20% | -0 +0
+sloppy  whiteout hard   sprint       0% n12      0%      |        6        7 |   19.7   19.2 |      0% | -0 +0
+sloppy  whiteout hard   standard     0% n12      0%      |        6        4 |   20.7   22.3 |      6% | -0 +0
+sloppy  whiteout normal sprint      83% n12     92%      |       46       41 |   21.1   26.5 |     16% | -0 +1
+sloppy  whiteout normal standard    75% n12     67%      |       32       18 |   22.4   26.5 |     20% | -1 +0

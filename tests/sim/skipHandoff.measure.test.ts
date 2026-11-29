@@ -19,6 +19,7 @@ import { LEGACY_CINEMATIC_END, cinematicLeapAt, legacyHandoffYeti } from '../sup
 import type { BiomeId } from '../../src/world/biome';
 import { outPath } from './outPath';
 import { expectSimRows } from './checkRows';
+import { applyTune } from './tune';
 
 const P = (globalThis as unknown as { process: { env: Record<string, string | undefined>; stdout: { write(s: string): void } } }).process;
 
@@ -33,6 +34,8 @@ export const SKIP_CASES: Array<{ name: string; t: number }> = [
 ];
 
 it('skip vs watch', async () => {
+  // (round 7) TUNE: e.g. the visible pursuit's states mode
+  if (P.env.TUNE) applyTune(JSON.parse(P.env.TUNE));
   const fs = (await import('node:fs' as string)) as { writeFileSync: (p: string, d: string) => void };
   const rows: unknown[] = [];
   const biomes = (P.env.BIOMES ?? 'alpine,fjord,whiteout').split(',') as BiomeId[];
