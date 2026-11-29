@@ -23,6 +23,18 @@ describe('PlaytestLog', () => {
     expect(s && s.kind === 'sample' && s.sample.speed).toBe(15.2);
   });
 
+  it('(Gitar, round 7) every run, not only the first, is sampled on its first tick', () => {
+    const log = new PlaytestLog();
+    log.runStarted('A', {});
+    log.tick(1 / 60, { phase: 'chase', z: 1, speed: 10, yetiDistance: 40, crashes: 0 });
+    // part of a second later the run ends and another starts: its first tick must sample at once
+    for (let i = 0; i < 20; i++) log.tick(1 / 60, null);
+    log.runStarted('B', {});
+    log.tick(1 / 60, { phase: 'chase', z: 2, speed: 11, yetiDistance: 39, crashes: 0 });
+    const kinds = log.entries.map((e) => e.kind);
+    expect(kinds).toEqual(['run', 'sample', 'run', 'sample']);
+  });
+
   it('takes no samples outside a run and stays bounded', () => {
     const log = new PlaytestLog();
     for (let i = 0; i < 10; i++) log.tick(2, null);

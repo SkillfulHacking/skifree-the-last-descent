@@ -1358,7 +1358,9 @@ export class GameSession implements Stage {
     const rimX = m.ridgeRimX(s.pos.z);
     const playing = this.run.simulating && !s.crashed && (this.run.phase === 'chase' || this.run.phase === 'free');
     let target = 0;
-    let side: -1 | 1 = 1;
+    // (Gitar, round 7) the last drop side is kept while the marker fades, so a crash at a left-hand rim
+    // does not flip the fading chevrons to the right
+    let side: -1 | 1 = this.edgeSide;
     if (playing && Number.isFinite(rimX)) {
       const dist = -m.beyondRidgeRim(s.pos.x, s.pos.z);
       const storm = this.weatherAudio()?.storm ?? 0;
@@ -1369,6 +1371,7 @@ export class GameSession implements Stage {
       // which side of the screen: the camera's right is forward × up = (−fwd.z, 0, fwd.x)
       const fwd = this.camera.getWorldDirection(this.vFwd);
       side = -fwd.z * dropDir >= 0 ? 1 : -1;
+      this.edgeSide = side;
       if (target > 0.5 && this.time - this.edgeSoundAt > EDGE_WARN.soundEvery) {
         this.edgeSoundAt = this.time;
         this.tmpEdge.set(rimX, m.heightAt(rimX, s.pos.z), s.pos.z + 6);
@@ -1383,6 +1386,7 @@ export class GameSession implements Stage {
     this.edgeLevel = this.edgeLevel + (target - this.edgeLevel) * Math.min(1, dt * 6);
     this.hud.setEdge(this.edgeLevel < 0.03 ? 0 : this.edgeLevel, side);
   }
+  private edgeSide: -1 | 1 = 1;
   private tmpEdge = new THREE.Vector3();
   private tmpFeet = new THREE.Vector3();
 

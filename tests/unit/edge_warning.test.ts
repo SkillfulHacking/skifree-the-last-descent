@@ -22,6 +22,13 @@ describe('ridge edge warning', () => {
     // the sound and rumble fire at a lower level than the caption: they come first
     expect(STORM_CUES).toContain('edge-updraft');
   });
+  it('(Gitar, round 7) the fading marker keeps the last drop side (no flip after a crash at a left rim)', async () => {
+    const src = ((await import('node:fs' as string)) as Fs).readFileSync('src/game/GameSession.ts', 'utf8');
+    const body = src.slice(src.indexOf('private updateEdgeWarning'), src.indexOf('private updateHud'));
+    expect(body).toMatch(/let side: -1 \| 1 = this\.edgeSide;/);
+    expect(body).toMatch(/this\.edgeSide = side;/);
+    expect(body).not.toMatch(/let side: -1 \| 1 = 1;/);
+  });
   it('the rope along the rim is drawn over the fog', async () => {
     expect(RIM_ROPE.on).toBe(true);
     const src = ((await import('node:fs' as string)) as Fs).readFileSync('src/world/biomes/whiteout/views/scenery.ts', 'utf8');
