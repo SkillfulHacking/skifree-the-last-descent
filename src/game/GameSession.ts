@@ -19,6 +19,8 @@ export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
  */
 /** (round 7) how long the weather pill shows a Hard build-up step when no front is on (s) */
 export const BUILD_PILL_S = 6;
+/** (round 7, E7-1) the phases in which the caption is kept off the projected skier */
+export const CAPTION_FOLLOW_PHASES: ReadonlySet<string> = new Set(['learn', 'free', 'foreshadow', 'chase']);
 export const EDGE_WARN = { far: 22, clearFar: 9, near: 4, soundEvery: 2.2, captionEvery: 20 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
@@ -1366,7 +1368,8 @@ export class GameSession implements Stage {
       const storm = this.weatherAudio()?.storm ?? 0;
       const far = EDGE_WARN.clearFar + (EDGE_WARN.far - EDGE_WARN.clearFar) * clamp(storm, 0, 1);
       const dropDir = Math.sign(rimX - s.pos.x) || 1;
-      const toward = clamp((s.vel.x * dropDir) / 4, 0, 1);
+      // (focused review E7-4) with Reduce Flashes the marker does not swell and fade with each turn
+      const toward = this.settings.reduceFlashes ? 1 : clamp((s.vel.x * dropDir) / 4, 0, 1);
       target = smoothstep(far, EDGE_WARN.near, dist) * (0.55 + 0.45 * toward);
       // which side of the screen: the camera's right is forward × up = (−fwd.z, 0, fwd.x)
       const fwd = this.camera.getWorldDirection(this.vFwd);
@@ -1401,7 +1404,9 @@ export class GameSession implements Stage {
     const enc = this.run.encounter;
     const nextRefuge = this.endless ? (enc?.checkpointZ ?? null) : null;
     // (round 6, W-103) RUN. between the rear-view inset and the skier's helmet, wherever the camera puts him
-    const playingView = this.run.simulating && (this.run.phase === 'chase' || this.run.phase === 'free');
+    // (round 7, focused review E7-1: the tutorial stretch and the run-in to the cave kept the old caption
+    // place, across the skier at UI 150 %) every phase the player controls the skier
+    const playingView = this.run.simulating && CAPTION_FOLLOW_PHASES.has(this.run.phase);
     if (playingView) {
       const h = this.skier.getHeadTopWorldPosition(this.tmpHead).project(this.camera);
       const headY = ((1 - h.y) / 2) * innerHeight;

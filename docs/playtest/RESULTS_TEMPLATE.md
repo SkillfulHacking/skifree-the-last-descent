@@ -44,6 +44,8 @@ Split by experience or input **only** for groups of 3 or more.
 | Difficulty | Observed runs | Caught | Escaped | Simulator prediction | Agreement |
 |---|---|---|---|---|---|
 
+> Report T2 and Q3 separately for participants who turned on Reduce Weather effects: the weather is deliberately weaker for them.
+
 ## Interpretation (the analyst's reading, kept separate)
 - _
 

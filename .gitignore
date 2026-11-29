@@ -18,6 +18,15 @@ playtest_*.json
 playtest-private/
 docs/playtest/private/
 docs/playtest/sessions/
+# (round 7, review E7-8) recordings never belong next to the kit
+docs/playtest/**/*.mp4
+docs/playtest/**/*.webm
+docs/playtest/**/*.mov
+docs/playtest/**/*.mkv
+docs/playtest/**/*.wav
+docs/playtest/**/*.m4a
+docs/playtest/**/*.mp3
+docs/playtest/**/*.ogg
 **/P[0-9].json
 **/P[0-9][0-9].json
 *.session.md

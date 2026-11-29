@@ -8,7 +8,10 @@
   1. `npx vitest run` on the five unit files above: **5 files, 20 tests, all pass**.
   2. A scratch vitest (`/tmp/r7/vt/edge_dist.test.ts`) that measures how far the racing line runs from the ridge rim on Whiteout Classic Sprint and Standard, Normal and Hard.
   3. A scratch Chrome check (`/tmp/r7/e2e/zoom.mjs`, the same Chrome 153 that Playwright uses) of how `style.top` behaves inside the HUD's CSS `zoom`.
-  4. Two scratch in-game Playwright runs at UI 150 %. RESULT_PLACEHOLDER
+  4. Scratch in-game Playwright runs at UI 150 %, 1280×720 (`/tmp/r7/e2e/cap2.spec.ts`), which measure the caption's drawn box against `skierScreen()`:
+     - the `learn` and `foreshadow` measurements were made on the `68f200a` build;
+     - the `chase` measurement was made on a later build, `9ca21ba`, which already contains a fix for E7-1. See the addendum.
+  - **The tree moved during this review.** While I was working, commit `e898b98` ("Focused review E7-1 …") changed `src/ui/Hud.ts`, added `tests/unit/caption_place.test.ts` and filed a copy of this report under `docs/reviews/biomes/whiteout/round-7/reviews/REVIEW_E_focused.md`. **That copy is an interim draft**: it still contains two placeholder markers and lacks the measurements below. This file, `/tmp/r7/reviews/REVIEW_E_focused.md`, is the final report. The findings and the score are for `68f200a`, as briefed; the addendum covers `e898b98`.
   - I did **not** run the repository's `a11y.spec.ts`. With the machine loaded (load average 4–10 on 2 CPUs), one SwiftShader hand-off takes over 15 minutes, and my own hand-off run timed out at Playwright's 15-minute limit inside the ride to the cave.
 
 ## Verdict
@@ -20,7 +23,7 @@
   - RUN. no longer shrinks and then jumps sideways (E6-1, part 1). Its mode is now chosen once per showing.
   - The playtest kit is much stronger. Every one of the owner's ethics requirements is present in the text (table below), and nothing in the kit claims that a session has happened.
 - **What pulls the score down:**
-  - **E7-1 (major): the new caption placement ignores the HUD's CSS zoom.** At any UI scale other than 1.0, the caption box is placed `scale ×` lower than intended. That is the 150 % "large text" setting, and also default settings on 1440p and 4K displays, where `autoUiScale` is 1.33–1.6. The caption is pushed partly or wholly below the bottom of the screen, or (in the other branch) onto the skier's body. The E6-3 fix makes the problem it was meant to solve worse, and only for the players who most need captions. No test sees it.
+  - **E7-1 (major): the new caption placement ignores the HUD's CSS zoom.** At any UI scale other than 1.0, the caption box is placed `scale ×` lower than intended. That is the 150 % "large text" setting, and also default settings on 1440p and 4K displays, where `autoUiScale` is 1.33–1.6. The caption is pushed partly or wholly below the bottom of the screen, or (in the other branch) onto the skier's body. The E6-3 fix makes the problem it was meant to solve worse, and only for the players who most need captions. No test sees it. In the `learn` and `foreshadow` phases, no placement is applied at all, and the caption still lies across the skier at UI 1.5 (measured). The zoom part was fixed in `e898b98` after this review began (addendum).
   - At UI 150 %, RUN. is still smaller than at UI 1.0, and can now shrink to a 44 px floor (E7-2).
   - Every new a11y test this round is a source-text regex or a constant check. None observes behaviour (E7-3). That is how E7-1 passed.
   - Round-6 items 22 and 23 (FRONT_QUIET, mid-cinematic RCM toggle, the Difficulty note at UI 1.5) were not touched.
@@ -35,9 +38,9 @@
 - `placeCaption` (`Hud.ts:228-240`) does not:
   - It computes `feetY`, `headY` and `innerHeight` in screen px. It reads `h` with `getBoundingClientRect()`, which Chrome returns in screen (zoomed) px.
   - It then writes `el.style.top = feetY + 14 px`, or `headY − 14 − h px`, unscaled. Inside the zoom, that is multiplied by the scale.
-- `GameSession.updateHud` calls it on every frame of play (`GameSession.ts:1400-1408`).
+- `GameSession.updateHud` calls it on every frame of the `chase` and `free` phases (`GameSession.ts:1400-1408`).
 
-**Measured.** In Chrome 153 (`/tmp/r7/e2e/zoom.mjs`), inside `zoom: 1.5` at 1280×720, an element given `style.top = 464px` lands at screen y **696–740**, partly below the 720 px viewport. Its `getBoundingClientRect().height` is 44, already zoomed. IN_GAME_PLACEHOLDER
+**Measured.** In Chrome 153 (`/tmp/r7/e2e/zoom.mjs`), inside `zoom: 1.5` at 1280×720, an element given `style.top = 464px` lands at screen y **696–740**, partly below the 720 px viewport. Its `getBoundingClientRect().height` is 44, already zoomed. This is exactly the arithmetic `placeCaption` performs. (The in-game chase run I started for this ran on the fixed build. See the addendum.)
 
 **What it means for players** (from the code; the skier's feet sit at about 0.62–0.67 of the screen height in the hand-off logs):
 - **UI 150 % at 720p.** Feet ≈ 450–480 px, so the "below the skis" branch is taken (464 + 14 + 60 ≤ 662). The box is written at 478 and drawn at about 717: **off the bottom of the screen.**
@@ -46,12 +49,20 @@
 - **The "above the helmet" branch.** For example, head at 362 with h = 60 gives a written top of 288, drawn at 432 at UI 1.5. That is **between the helmet and the skis, on the skier**: exactly what E6-3 asked to prevent.
 - **Hints are affected too.** `.hud-caption.hint` is the channel meant to show *with captions off* (W-102's own rationale in round 6), and it goes through the same element.
 
+**Part of the play still gets no placement at all.**
+- `placeCaption` runs only in `chase` and `free` (`GameSession.ts:1400`, `playingView`). In the other two play phases, `learn` (the tutorial stretch) and `foreshadow` (the run-in to the cave), `resetCaptionPlace` keeps the stylesheet position.
+- Measured in the game at UI 1.5, 1280×720 (`/tmp/r7/e2e/cap2.spec.ts`, production build `68f200a`):
+  - `learn`: caption box y **457–505**, skier helmet 351–364, skis 517–524;
+  - `foreshadow`: a two-line caption, box y **416–505**, helmet 399–435, skis 519–526.
+- So in both phases the caption lies **across the skier's body**, exactly the round-5/6 geometry of E6-3. (The box is measured whether or not text is showing; the stylesheet position is what any caption gets there.)
+
 **Why no test caught it:**
 - `w103_a11y.test.ts:41-50` only regex-matches that `placeCaption(headY: number, feetY: number)` exists and is called.
 - `a11y.spec.ts` never measures the caption's box. The commit message says "a11y.spec samples the whole 2 s RUN. window", which is true, but it says nothing about captions.
 
 **What would fix it:**
 - Write `top / scale`, as `fitRun` does.
+- Apply the placement in every controllable phase (`learn`, `free`, `foreshadow`, `chase`).
 - Clamp the box to `[8, floor − h]` in screen px.
 
 **How to verify:** in `a11y.spec`, at UI 1.0 and 1.5 (and one 2560×1440 viewport, scale 1.33), show a caption during play and assert two things: its glyph box lies inside the viewport, and it does not overlap `skierScreen()` from head to feet.
@@ -119,6 +130,29 @@
 - `GameSession.ts:1392` still reads `reduceCameraMotion` live.
 - Lamps keep `LAMP_CALM` under Reduce Flashes, because `makeLampMat` is the same shader moved into a method.
 - I did not re-run the cinematic e2e suites.
+
+### Addendum: the E7-1 fix in `e898b98` (seen after this review began)
+
+**What the fix does:**
+- `placeCaption` now passes the scale to a pure `captionTop(headY, feetY, h, viewH, scale)` (`Hud.ts:525-531`).
+- `captionTop` divides by the scale and clamps the box to the viewport.
+- `tests/unit/caption_place.test.ts` checks the drawn box (the written top × the zoom) against the viewport and the skier at six viewport/scale pairs. It fails on the old formula. **7/7 tests pass** (I ran it).
+
+**Measured in the game on build `9ca21ba`** (UI 1.5, 1280×720, chase after the hand-off), four samples:
+
+| Sample | Written top | Drawn box (y) | Skier helmet → skis (y) |
+|---|---|---|---|
+| 1 | 341.7 px | 513–601 | 373–499 |
+| 2 | 344.8 px | 517–606 | 371–503 |
+| 3 | 340.2 px | 510–599 | 363–496 |
+| 4 | 330.3 px | 495–584 | 348–481 |
+
+- In every sample the box is below the skis and inside the screen. **The zoom part of E7-1 is fixed.**
+
+**Still open at `9ca21ba`:**
+- `playingView` is still `chase || free` (`GameSession.ts:1404`), so in `learn` and `foreshadow` the caption is still drawn across the skier at UI 1.5. These are the measurements above.
+- The new test exercises the pure function with the zoom modelled. No browser test measures the DOM box.
+- The fallback branch, where neither below nor above fits and the clamp may then land on the skier, is not covered.
 
 ## Findings: Part 2 (human playtest kit)
 
@@ -201,7 +235,7 @@
 
 ## Score
 
-**QA and accessibility: 8.0/10.**
+**QA and accessibility: 8.0/10** for `68f200a`, the round-7 tree as briefed.
 - **What earns it:**
   - Both storm warnings now reach a player with captions off, through sound, rumble and steady HUD text. Nothing new flashes. The cinematic Reduce Motion and Flashes paths are unchanged.
   - The playtest kit meets all 21 ethics requirements in substance.
@@ -209,3 +243,7 @@
   - The new caption placement ignores the HUD zoom. It pushes captions off-screen or onto the skier at UI 150 % and on 1440p/4K displays (E7-1, major).
   - RUN. is still smaller at 150 % than at 100 %.
   - Every new a11y test reads source text rather than observing behaviour, so these defects pass the suite.
+
+**At `e898b98`/`9ca21ba` I would put it at about 8.5:**
+- The off-screen caption is fixed, and fixed with a test that would catch it.
+- Still open: the caption across the skier in the `learn` and `foreshadow` phases at UI 150 %, RUN. at 150 % smaller than at 100 %, the source-regex tests for both storm warnings, and round-6 items 22–23.

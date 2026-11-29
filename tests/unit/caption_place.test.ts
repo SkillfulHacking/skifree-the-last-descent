@@ -46,3 +46,11 @@ describe('caption placement inside the zoomed HUD', () => {
     expect(drawn + h).toBeGreaterThan(720);
   });
 });
+
+describe('(E7-1 remainder) the caption follows the skier in every controlled phase', () => {
+  it('learn, free, foreshadow and chase; not the cinematics', async () => {
+    const { CAPTION_FOLLOW_PHASES } = await import('../../src/game/GameSession');
+    for (const p of ['learn', 'free', 'foreshadow', 'chase']) expect(CAPTION_FOLLOW_PHASES.has(p)).toBe(true);
+    for (const p of ['intro', 'caveCinematic', 'caught', 'victory', 'results']) expect(CAPTION_FOLLOW_PHASES.has(p)).toBe(false);
+  });
+});

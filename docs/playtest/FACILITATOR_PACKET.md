@@ -25,7 +25,7 @@ Print this, or keep it open on a second screen. The full protocol is in `WHITEOU
 | — | T3 | Only if they reached a barrier row: "What happened at the snow barriers?" |
 | — | T4, T5 | Observe. For T5, if no mistake has happened by run 3, say once: "Try taking one turn wider than you need to." |
 | ~0:25 | T6 | "Now please try Hard." |
-| ~0:35 | T7 (optional) | After their own win, let it play. Otherwise, if time allows: "I'll show you how a run can end. This is a demonstration, not your run." Then follow §6 of the protocol, and mark it as **assisted**. |
+| ~0:35 | T7 (optional) | After their own win, let it play. Otherwise, if time allows: "I'll show you how a run can end. This is a demonstration, not your run." **First download the participant's playtest log** (if they opted in to C): opening the `?debug` demo page in the same tab discards the unsaved log. Then follow §6 of the protocol, and mark it as **assisted**. |
 | ~0:37 | Questionnaire | Read Q1–Q13 as written, with "What makes you say that?" after each. Then the open questions. |
 | ~0:44 | Close | If C = yes: press Ctrl+Shift+L, rename the file `P<n>.json` and move it to the private store. Stop the recordings. Thank them. Remind them of the withdrawal card. |
 
