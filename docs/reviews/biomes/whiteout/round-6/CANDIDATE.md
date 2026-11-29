@@ -2,7 +2,7 @@
 
 **Frozen source:** `adc28b1` (branch `pass5-whiteout`, draft PR #9).
 - It differs from `e0066df` only in `src/game/playtestLog.ts` (the Gitar privacy fix: allow-listed settings, active only with `?playtest`) and in `tools/lib/build_info.mjs`.
-- tsc, build and unit (581/581) passed on `adc28b1`. The browser suites were started on it and restarted once after an environment restart, and were still running when the reviews were written. Their result is recorded in `candidate/e2e/gate_summary.log` ("final candidate" and "resume") and at the end of `CONSOLIDATED.md`. (Corrected after reviews C, D, E and F: an earlier draft stated the re-run before the log showed it.)
+- tsc, build and unit (581/581) passed on `adc28b1`. After the reviews, the browser suites finished on it: 12 specs, 40/40, all on their first run. Their result is recorded in `candidate/e2e/gate_summary.log` ("final candidate" and "resume") and at the end of `CONSOLIDATED.md`. (Corrected after reviews C, D, E and F: an earlier draft stated the re-run before the log showed it.)
 
 **Two source states appear in the evidence:**
 - **`610de8e`** (srcHash `6a45bf81fc0c7a6a`): the strict evidence runs, the hand-off strips, the art captures (C3) and the frozen-tree balance.

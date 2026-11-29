@@ -1,3 +1,7 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - `__dirname` (vite.config.ts:9:23). Use `import.meta.dirname` instead
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
 
 Running 1 test using 1 worker
 
@@ -49,6 +53,6 @@ tests/e2e/scenic.spec.ts:61:1 › Scenic Route: choose Fjord Coast, ski to a vie
 
 {"toasts":["Scenic Route"],"tricks":["VIEWPOINT DISCOVERED+500"],"caps":["[a distant growl echoes across the mountain][a squall gusts across the jump ahead]","[a distant growl echoes across the mountain]Moving slowly? Hold R to push with your poles.","[a distant growl echoes across the mountain][gulls cry over open water — a viewpoint]"]}
 
-  Slow test file: tests/e2e/scenic.spec.ts (1.1h)
+  Slow test file: tests/e2e/scenic.spec.ts (1.2h)
   Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
-  1 passed (1.1h)
+  1 passed (1.2h)

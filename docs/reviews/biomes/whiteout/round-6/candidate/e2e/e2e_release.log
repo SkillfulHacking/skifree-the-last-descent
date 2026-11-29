@@ -1,3 +1,7 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - `__dirname` (vite.config.ts:9:23). Use `import.meta.dirname` instead
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
 
 Running 3 tests using 1 worker
 
@@ -5,18 +9,22 @@ Running 3 tests using 1 worker
 [2/3] tests/e2e/release.spec.ts:87:1 › an equipped jacket persists across reloads (no ?debug)
 [3/3] tests/e2e/release.spec.ts:116:1 › a real unlock through keyboard play (Pizza Party) persists, grants its jacket and survives a reload (no ?debug)
 tests/e2e/release.spec.ts:116:1 › a real unlock through keyboard play (Pizza Party) persists, grants its jacket and survives a reload (no ?debug)
-[pizza loop] 2026-11-28T18:35:19.146Z tuck→35 km/h, wedge→0 km/h, 2.9 km to go, unlocked=false
+[pizza loop] 2026-11-29T04:56:47.163Z tuck→35 km/h, wedge→0 km/h, 2.9 km to go, unlocked=false
 
-[pizza loop] 2026-11-28T18:40:00.961Z tuck→27 km/h, wedge→7 km/h, 2.9 km to go, unlocked=false
+[pizza loop] 2026-11-29T05:01:35.290Z tuck→25 km/h, wedge→7 km/h, 2.9 km to go, unlocked=false
 
-[pizza loop] 2026-11-28T18:44:34.054Z tuck→22 km/h, wedge→7 km/h, 2.8 km to go, unlocked=false
+[pizza loop] 2026-11-29T05:06:18.041Z tuck→24 km/h, wedge→5 km/h, 2.8 km to go, unlocked=false
 
-[pizza loop] 2026-11-28T18:48:57.020Z tuck→0 km/h, wedge→0 km/h, 2.8 km to go, unlocked=false
+[pizza loop] 2026-11-29T05:10:48.762Z tuck→23 km/h, wedge→0 km/h, 2.8 km to go, unlocked=false
 
-[pizza loop] 2026-11-28T18:53:38.220Z tuck→25 km/h, wedge→8 km/h, 2.7 km to go, unlocked=false
+[pizza loop] 2026-11-29T05:15:12.751Z tuck→0 km/h, wedge→0 km/h, 2.8 km to go, unlocked=false
 
-[pizza loop] 2026-11-28T19:01:59.104Z tuck→29 km/h, wedge→9 km/h, 2.7 km to go, unlocked=true
+[pizza loop] 2026-11-29T05:19:39.171Z tuck→2 km/h, wedge→0 km/h, 2.7 km to go, unlocked=false
 
-  Slow test file: tests/e2e/release.spec.ts (52.7m)
+[pizza loop] 2026-11-29T05:28:01.715Z tuck→34 km/h, wedge→34 km/h, 2.7 km to go, unlocked=false
+
+[pizza loop] 2026-11-29T05:31:53.089Z tuck→35 km/h, wedge→9 km/h, 2.7 km to go, unlocked=true
+
+  Slow test file: tests/e2e/release.spec.ts (1.1h)
   Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
-  3 passed (52.7m)
+  3 passed (1.1h)

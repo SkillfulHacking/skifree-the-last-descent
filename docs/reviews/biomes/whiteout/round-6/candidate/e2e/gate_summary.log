@@ -41,3 +41,16 @@
 16:42:25 build 0 {"gitHead":"adc28b13ca7b8a293e453504b5bb859eea936840","srcHash":"82feb4eef8561bcf","builtAt":"2026-11-28T21:42:25.637Z"}
 16:54:36 unit 0 Tests 581 passed (581)
 16:59:52 resume e2e after environment restart
+18:05:26 e2e menu 0 8 passed (1.1h)
+18:38:54 e2e a11y 0 4 passed (33.5m)
+18:55:23 e2e cave_history 0 2 passed (16.5m)
+19:48:16 e2e cave_skip 0 6 passed (52.9m)
+22:21:10 resume e2e (remaining specs) after the session was interrupted
+22:41:40 e2e game 0 3 passed (20.4m)
+22:54:16 e2e migration 0 2 passed (12.6m)
+23:15:58 e2e poles 0 2 passed (21.7m)
+23:31:56 e2e progression 0 2 passed (15.9m)
+00:35:53 e2e release 0 3 passed (1.1h)
+01:49:09 e2e scenic 0 1 passed (1.2h)
+02:06:51 e2e whiteout 0 3 passed (17.7m)
+02:20:26 e2e whiteout_rerun 0 3 passed (13.6m)

@@ -72,5 +72,15 @@ PR #9 stays a draft. It is not merged or deployed. Release needs all eight at 9 
 
 Round 7 should read Gitar and Sonar before freezing, and should keep `CANDIDATE.md` claims behind the logs.
 
-## Gate log on `adc28b1`
-See `candidate/e2e/gate_summary.log`, "final candidate" and "resume" sections.
+## Gate log on `adc28b1` (completed after the reviews)
+All results are in `candidate/e2e/gate_summary.log`:
+- tsc and build exit 0;
+- unit 581/581;
+- **browser: all 12 specs, 40 tests, pass on their first run.**
+
+The suite ran in three segments:
+1. menu, a11y, cave_history and cave_skip;
+2. game, migration, poles, progression, release, scenic and whiteout;
+3. whiteout_rerun.
+
+The breaks between segments were environment and session interruptions. Each spec ran once, in full, on the same build (`dist/build-info.json` gitHead `adc28b1`, srcHash `82feb4eef8561bcf`).

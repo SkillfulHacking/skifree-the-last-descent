@@ -1,3 +1,7 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - `__dirname` (vite.config.ts:9:23). Use `import.meta.dirname` instead
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
 
 Running 4 tests using 1 worker
 
@@ -11,6 +15,6 @@ UI 1.5: inset bottom 277, RUN. 536–744 × 284–356, skier x 600–690, helmet
 
 [3/4] tests/e2e/a11y.spec.ts:96:1 › captions are announced and vibration follows its setting
 [4/4] tests/e2e/a11y.spec.ts:147:1 › controller Start pauses a first cave cinematic (does not skip it)
-  Slow test file: tests/e2e/a11y.spec.ts (35.9m)
+  Slow test file: tests/e2e/a11y.spec.ts (33.4m)
   Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
-  4 passed (35.9m)
+  4 passed (33.5m)

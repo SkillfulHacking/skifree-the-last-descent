@@ -1,3 +1,7 @@
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - `__dirname` (vite.config.ts:9:23). Use `import.meta.dirname` instead
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
 
 Running 6 tests using 1 worker
 
@@ -89,6 +93,6 @@ tests/e2e/cave_skip.spec.ts:163:3 › fjord, hard, Reduce Camera Motion: watchin
 
 [cave_skip] fjord, hard, Reduce Camera Motion controller Start just before the leap: lowest alignment with the run 0.999
 
-  Slow test file: tests/e2e/cave_skip.spec.ts (56.8m)
+  Slow test file: tests/e2e/cave_skip.spec.ts (52.8m)
   Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
-  6 passed (56.8m)
+  6 passed (52.9m)
