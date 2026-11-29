@@ -17,7 +17,8 @@ describe('per-location difficulty pace', () => {
   // balance/r6/README.md; still not Alpine's ×1.135)
   it('Fjord does not inherit Alpine’s Hard pace', () => {
     for (const d of ['relaxed', 'normal'] as const) expect(yetiSpeedFor(d, 'fjord')).toBe(DIFFICULTY[d].yetiSpeed);
-    expect(yetiSpeedFor('hard', 'fjord')).toBeCloseTo(DIFFICULTY.hard.yetiSpeed * 1.02, 9);
+    // (round 7, P1: Classic Hard Sprint lost at 1.02 — balance/r7/README.md)
+    expect(yetiSpeedFor('hard', 'fjord')).toBeCloseTo(DIFFICULTY.hard.yetiSpeed * 1.0, 9);
   });
   it('Whiteout: Hard is mostly the storm; its Yeti is within 3 % of Normal’s', () => {
     expect(yetiSpeedFor('normal', 'whiteout')).toBeCloseTo(1.06, 9);
