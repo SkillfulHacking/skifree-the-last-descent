@@ -62,6 +62,15 @@ export const YETI = {
     gentleTerminal: true as boolean,
     gentleMargin: 0,
     /**
+     * (Round 7, W-101 / review B6-3: flawless Hard descents were lost on 8–14° stretches, where a straight
+     * tuck's terminal speed is far above what a skier following the course's line can hold) the cap uses
+     * the slope *along the line*: the grade times the cosine of the line's angle to the fall line over
+     * the next `routeLook` m, and applies up to `capBelow`°. A property of the course, the same for every
+     * player; it only ever lowers his speed. `routeLook` 0 = rounds 6's straight-line cap below 12°.
+     */
+    routeLook: 0,
+    capBelow: 16,
+    /**
      * Round 6 experiment, terrain-paced pursuit (mode 'terrain'): his own pace on the ground under him is
      * `terrainPace` × speedMul × min(paceBase + paceSlope × grade°, the speed a tucked skier settles at on
      * that grade (never below `runFloor`)). The line is fitted to measured skier speeds by grade
@@ -95,6 +104,23 @@ export const YETI = {
   syncSlow: 11,
   slowDelay: 1.6,
 };
+
+/**
+ * (round 7) the grade (°) along the course's line at z: the line swings across the fall line, so a skier
+ * following it descends at grade × cos(the line's angle), averaged over the next `look` m
+ */
+export function routeSlope(m: Mountain, z: number, slopeDeg: number, look: number): number {
+  const n = 4;
+  let c = 0;
+  for (let i = 0; i < n; i++) {
+    const z0 = z + (look * i) / n;
+    const z1 = z + (look * (i + 1)) / n;
+    const dx = m.routeX(z1) - m.routeX(z0);
+    c += (z1 - z0) / Math.hypot(dx, z1 - z0);
+  }
+  const t = Math.tan((slopeDeg * Math.PI) / 180) * (c / n);
+  return (Math.atan(t) * 180) / Math.PI;
+}
 
 /** the speed (m/s) a tucked skier settles at on a straight run down `slopeDeg` of packed snow */
 export function tuckedTerminalSpeed(slopeDeg: number): number {
@@ -310,6 +336,9 @@ export class YetiAI {
     const own = Math.min(pace * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
     let desired = own + (terrainMode ? 0 : pressure * ramp);
     // on gentle ground a running beast is not much faster than a gliding skier
+    if (!terrainMode && P.routeLook > 0 && slope < P.capBelow) {
+      desired = Math.min(desired, Math.max(P.runFloor, tuckedTerminalSpeed(routeSlope(this.mountain, this.pos.z, slope, P.routeLook))) + P.gentleMargin);
+    }
     if (!terrainMode && slope < 12) {
       desired = Math.min(desired, P.gentleBase + P.gentlePerDeg * slope);
       if (P.gentleTerminal) desired = Math.min(desired, Math.max(P.runFloor, tuckedTerminalSpeed(slope)) + P.gentleMargin);
