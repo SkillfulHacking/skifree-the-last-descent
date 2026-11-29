@@ -17,6 +17,8 @@ export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
  * (vibration setting) and a caption (captions setting). It starts `far` m from the rim in a full storm
  * (`clearFar` m in clear weather, where the rim is in plain view), full at `near` m.
  */
+/** (round 7) how long the weather pill shows a Hard build-up step when no front is on (s) */
+export const BUILD_PILL_S = 6;
 export const EDGE_WARN = { far: 22, clearFar: 9, near: 4, soundEvery: 2.2, captionEvery: 20 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
@@ -500,7 +502,13 @@ export class GameSession implements Stage {
       const step = k >= 0.45 ? 2 : k >= 0.05 ? 1 : 0;
       if (step > this.buildCaptioned && this.run.controllable) {
         this.buildCaptioned = step;
+        this.buildToldAt = this.time;
         this.envCaption(step === 1 ? '[the storms grow stronger from here down the mountain]' : '[the storms are at their fiercest now]', 3.5, `build${step}`, CAPTION_PRIORITY.warning);
+        // (round 7, review E6-2 / B6-6: the build-up was told by a caption only, so with captions off it was
+        // never told) also a gust of rising wind, a rumble, and the weather pill (updateWeatherHud)
+        const sp = this.phys.s.pos;
+        this.audio.playCue('blizzard-build', new THREE.Vector3(sp.x, sp.y + 10, sp.z + 40));
+        this.rumble?.(0.25, 0.4, 220);
       }
     }
     if (this.pendingSurfCaption && s.time > 4 && this.run.controllable) {
@@ -936,6 +944,8 @@ export class GameSession implements Stage {
   private envCaptionAt = new Map<string, number>();
   /** (round 6) the storm build-up's captions already given this run: 0 none, 1 building, 2 strongest */
   private buildCaptioned = 0;
+  /** (round 7) when the last build-up step was told (the weather pill shows it for BUILD_PILL_S s) */
+  private buildToldAt = -Infinity;
   /**
    * Caption a location sound (squall, rock, surf, viewpoint). Never replaces a Yeti caption; a
    * warning that asks for a decision (a squall ahead) replaces a report (rock under the skis) that is
@@ -1291,8 +1301,11 @@ export class GameSession implements Stage {
     // +X (dir +1) is the skier's left when facing downhill: the arrow points the way the wind pushes
     const arrow = f.dir > 0 ? '←' : '→';
     const side = f.dir > 0 ? 'left' : 'right';
-    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}`, 'warn');
-    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}`, 'storm');
+    // (round 7) the Hard build-up shows on the pill too: '▲' stronger, '▲▲' fiercest (not captions alone)
+    const bt = this.buildCaptioned === 2 ? '  ▲▲' : this.buildCaptioned === 1 ? '  ▲' : '';
+    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}${bt}`, 'warn');
+    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}${bt}`, 'storm');
+    else if (this.time - this.buildToldAt < BUILD_PILL_S) this.hud.setWeather(this.buildCaptioned === 2 ? 'STORMS FIERCEST  ▲▲' : 'STORMS STRONGER  ▲', 'warn');
     else if (f.phase === 'ease') this.hud.setWeather('CLEARING', 'calm');
     else this.hud.setWeather(null);
     if (f.phase !== this.lastFront.phase) {

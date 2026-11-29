@@ -26,3 +26,14 @@ describe('Hard storm build-up cue', () => {
     expect(s).toMatch(/the storms are at their fiercest now/);
   });
 });
+
+describe('the build-up is told without captions too (round 7, E6-2 / B6-6)', () => {
+  it('a gust sound, a rumble and the weather pill accompany the caption', async () => {
+    const s = ((await import('node:fs' as string)) as Fs).readFileSync('src/game/GameSession.ts', 'utf8');
+    const block = s.slice(s.indexOf('if (step > this.buildCaptioned'), s.indexOf('if (step > this.buildCaptioned') + 1200);
+    expect(block).toMatch(/this\.audio\.playCue\('blizzard-build'/);
+    expect(block).toMatch(/this\.rumble\?\.\(/);
+    expect(s).toMatch(/STORMS STRONGER/);
+    expect(s).toMatch(/const bt = this\.buildCaptioned === 2/);
+  });
+});
