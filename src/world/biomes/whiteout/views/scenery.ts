@@ -125,6 +125,7 @@ export class WhiteoutScenery implements SceneryView {
   private wandMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: new THREE.Color(0.3, 0.22, 0.0), emissiveIntensity: 0.35 });
   private m: Mountain;
   private ropeMat: THREE.LineBasicMaterial;
+  private probeLampMat: THREE.PointsMaterial | null = null;
   private rimLampMat: THREE.PointsMaterial;
   private sky = new StormSky();
   private snow: BlowingSnow;
@@ -206,18 +207,7 @@ export class WhiteoutScenery implements SceneryView {
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
     // lamps: not fogged (they are the way through the whiteout); each pulses on its own phase, so the
     // pulse runs down the hill along the line (round 3, R2 A 8: one shared sin made them blink together)
-    const lampMat = new THREE.PointsMaterial({ size: MARKER.lamp, map: lampTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.NormalBlending, fog: false, sizeAttenuation: true });
-    lampMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uLampT = LAMP_TIME;
-      sh.uniforms.uLampCalm = LAMP_CALM;
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uLampT;\nuniform float uLampCalm;\nattribute float aPhase;\nvarying float vPulse;')
-        .replace('#include <color_vertex>', '#include <color_vertex>\n  vPulse = mix(pow(0.5 + 0.5 * sin(uLampT * 2.4 - aPhase * 0.045), 3.0), 0.31, uLampCalm);')
-        .replace('gl_PointSize = size;', 'gl_PointSize = size * (0.82 + 0.4 * vPulse);');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vPulse;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 0.7 + 0.5 * vPulse;');
-    };
+    const lampMat = this.makeLampMat();
     const lamps = new THREE.Points(geo, lampMat);
     lamps.frustumCulled = false;
     group.add(poles, lamps);
@@ -283,6 +273,24 @@ export class WhiteoutScenery implements SceneryView {
     this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps, towers, rope });
   }
 
+  /** (round 7, W-105: the first trail lamps linked their program at 0.29 km) one chunk's lamp material;
+   *  the warm-up probes use one too, so the program is linked before the run */
+  private makeLampMat(): THREE.PointsMaterial {
+    const lampMat = new THREE.PointsMaterial({ size: MARKER.lamp, map: lampTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.NormalBlending, fog: false, sizeAttenuation: true });
+    lampMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uLampT = LAMP_TIME;
+      sh.uniforms.uLampCalm = LAMP_CALM;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uLampT;\nuniform float uLampCalm;\nattribute float aPhase;\nvarying float vPulse;')
+        .replace('#include <color_vertex>', '#include <color_vertex>\n  vPulse = mix(pow(0.5 + 0.5 * sin(uLampT * 2.4 - aPhase * 0.045), 3.0), 0.31, uLampCalm);')
+        .replace('gl_PointSize = size;', 'gl_PointSize = size * (0.82 + 0.4 * vPulse);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vPulse;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 0.7 + 0.5 * vPulse;');
+    };
+    return lampMat;
+  }
+
   private drop(k: number, ch: Chunk) {
     this.group.remove(ch.group);
     ch.poles.dispose();
@@ -345,7 +353,8 @@ export class WhiteoutScenery implements SceneryView {
       const wand = new THREE.InstancedMesh(wandGeometry(), this.wandMat, 1);
       wand.setMatrixAt(0, new THREE.Matrix4());
       this.probeGeos.push(wand.geometry);
-      this.probes.add(...this.rocks.warmupProbes(), new THREE.Points(dot, this.rimLampMat), wand, new THREE.Line(dot, this.ropeMat));
+      this.probeLampMat = this.makeLampMat();
+      this.probes.add(...this.rocks.warmupProbes(), new THREE.Points(dot, this.rimLampMat), wand, new THREE.Line(dot, this.ropeMat), new THREE.Points(dot, this.probeLampMat));
       for (const o of this.probes.children) o.frustumCulled = false;
       this.group.add(this.probes);
     }
@@ -368,6 +377,7 @@ export class WhiteoutScenery implements SceneryView {
     this.wandMat.dispose();
     this.rimLampMat.dispose();
     this.ropeMat.dispose();
+    this.probeLampMat?.dispose();
     for (const g of this.probeGeos) g.dispose();
     this.sky.dispose();
     this.snow.dispose();
