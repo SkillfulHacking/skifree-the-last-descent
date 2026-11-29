@@ -39,3 +39,25 @@ What this read teaches the next attempt:
 - **Needles read as spires**, so they are worth keeping, but they need to be larger, clustered against the sky, and rooted in visible rock below the rim.
 - **Camera re-framing must not use lateral boom offsets** on cross-slopes.
 - **The storm boundary must not depend on the scenery.** It is now carried by the rim rope, the HUD edge marker, the updraft sound and rumble (commit `807d2a5`), which this capture predates. See the candidate storm capture.
+
+## Second read: G against production (same method, a new fresh reader; key in `protos2_key.txt`)
+
+**The two versions:**
+- **G:** production C with large needle clusters.
+- **M:** production, built with the round-7 rope, edge HUD and caption placement.
+
+| | Ridge | Drop (sure) | Corridor | Deep valley | Spires | Storm edge | Distinct |
+|---|---|---|---|---|---|---|---|
+| M (production) | 5 | left (7) | 6 | 4 | crags, "part of the mountain" | 3 | 6 |
+| G (needles) | 4 | left (6) | 6 | 3 | **spires**, but "pasted on, floating in fog", with hidden bases | 3 | 7 |
+
+**Verdict:** production, narrowly.
+- **The right-hand crest wall.** Both versions "look like a side-hill traverse" because of the big wall on the right.
+- **The dark band.** It still reads as a fog bank or flat water.
+- **The storm frames.** These show the same edge rating as before. The rim is about 40 m from the line at these positions, so the new rope (a 1-pixel line at that range) and the edge HUD (which starts at 22 m in a full storm) are not in view or not triggered. Both cues act only when the player is near the edge.
+- **Stray item.** The "AIR 0.7s" label shown while the skier is on the snow comes from the capture tool's scripted frames.
+
+**Conclusion for round 8:**
+- The silhouette problem is the **crest wall on the safe side**, plus the **cloud band** below the rim.
+- Needles are now recognised as spires, but they need bases rooted in visible rock.
+- A crest lower than the eye, rather than a wall, needs a prototype that keeps the cloud deck but moves it down and gives it form. F lowered the crest but removed the deck and lost the depth.
