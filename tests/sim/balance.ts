@@ -87,7 +87,8 @@ export interface RunResult extends RunSpec {
   finalGap: number | null;
   gapAt: (number | null)[];
   /** round 6: [chase time s, gap m, skier z m] every 2 s of each chase (encounter index first) */
-  gapTrace: [number, number, number, number][];
+  /** every 2 s of chase: [encounter, chase s, gap m, skier z, Yeti speed m/s, skier speed m/s, pursuit state] */
+  gapTrace: [number, number, number, number, number, number, string][];
   knocks: number;
   snowballThrows: number;
   snowballHits: number;
@@ -200,7 +201,7 @@ export function measure(spec: RunSpec): RunResult {
 
   // ---- Yeti gap trajectory (per chase: the gap at 10 / 20 / 30 s into it) ----
   const gapAt: (number | null)[] = [];
-  const gapTrace: [number, number, number, number][] = [];
+  const gapTrace: [number, number, number, number, number, number, string][] = [];
   let mark = 0;
   let traceMark = 0;
   let enc = -1;
@@ -222,7 +223,7 @@ export function measure(spec: RunSpec): RunResult {
         return;
       }
       while (ct >= traceMark * 2) {
-        if (yeti.phase === 'chase') gapTrace.push([enc, r1(ct), r1(yeti.distance), Math.round(sk.pos.z)]);
+        if (yeti.phase === 'chase') gapTrace.push([enc, r1(ct), r1(yeti.distance), Math.round(sk.pos.z), r1(yeti.speed), r1(Math.hypot(sk.vel.x, sk.vel.z)), (yeti as { pursuitState?: string }).pursuitState ?? '']);
         traceMark++;
       }
       while (mark < 3 && ct >= (mark + 1) * 10) {

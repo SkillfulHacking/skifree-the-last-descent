@@ -84,6 +84,9 @@ export interface YetiAnimState {
   time: number;
   /** Seconds since a snowball throw began (wind-up, release, follow-through), or undefined. Layered over the gait. */
   throwT?: number;
+  /** (round 7) the pursuit's hunting effort 0..1 and how winded he is 0..1 (pose only) */
+  effort?: number;
+  winded?: number;
 }
 
 /** Per-frame inputs for continuous audio (src/audio/AudioEngine.ts). */
@@ -106,6 +109,9 @@ export interface AudioFrameState {
   /** Distance skier↔yeti metres or null. */
   yetiDistance: number | null;
   yetiRunning: boolean;
+  /** (round 7) the pursuit's hunting effort 0..1 and winded 0..1: faster, louder breathing / slow panting */
+  yetiEffort?: number;
+  yetiWinded?: number;
   /** 0..1 chase intensity (1 = yeti about to catch). */
   chaseIntensity: number;
   /** 0..1 resort crowd ambience level. */

@@ -11,6 +11,8 @@ import { capabilitiesOf } from '../world/capabilities';
 export const VIEWPOINT_POINTS = 500;
 /** soft (location) caption priorities: a higher one replaces a lower one still on screen */
 export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
+/** (round 7) a sprint is announced in words and by rumble at most once per `quiet` s (roar, gait, HUD always) */
+export const PURSUIT_CUE = { quiet: 25 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
 import { PHYS_DT, SkierPhysics, type SkierEvent, type SkierInput, DRIFT_MIN_SPEED, poleEffect } from '../physics/SkierPhysics';
@@ -1094,6 +1096,8 @@ export class GameSession implements Stage {
       this.yeti.root.rotation.set(0, this.yetiAI.heading, 0);
       this.yetiAnim.speed = this.yetiAI.speed;
       this.yetiAnim.turn = this.yetiAI.turn;
+      this.yetiAnim.effort = this.run.phase === 'chase' ? this.yetiAI.effort : 0;
+      this.yetiAnim.winded = this.run.phase === 'chase' && this.yetiAI.pursuitState === 'winded' ? 1 : 0;
       if (this.run.phase === 'chase') this.setYetiMode(this.yetiAI.mode);
     }
     this.updateYetiStormLook();
@@ -1319,10 +1323,35 @@ export class GameSession implements Stage {
       return;
     }
     this.presenceCue = this.presence.update(dt, this.yetiAI.distance);
+    this.announcePursuitState();
     if (this.presenceCue.call) {
       this.audio.playYetiGrowl(this.yeti.root.position, true);
       // (W-076 review B, B3) never over another caption (Hard's snowball instruction shares the line)
       if (!this.hud.captionText) this.hud.caption('[a roar, far behind you]', 2);
+    }
+  }
+
+  /** (round 7) when the last sprint was announced in words and by rumble (no repeats within PURSUIT_CUE.quiet s) */
+  private lastSprintCue = -Infinity;
+  /**
+   * (round 7, owner ruling 1) the Yeti's pursuit state changes are told through several channels: a roar
+   * (audio), his gait (yetiAnim.effort/winded), the HUD state, a caption (if captions are on) and a rumble
+   * (if vibration is on). A sprint that follows soon after the last one is told by the roar, gait and HUD
+   * only, so a long chase does not fill with notifications.
+   */
+  private announcePursuitState() {
+    const st = this.yetiAI.stateChanged;
+    if (!st) return;
+    this.yetiAI.stateChanged = null;
+    if (st === 'tell') {
+      this.audio.playYetiRoar(this.yeti.root.position, 0.7);
+      if (this.time - this.lastSprintCue >= PURSUIT_CUE.quiet) {
+        this.lastSprintCue = this.time;
+        this.envCaption('[the Yeti roars and breaks into a sprint]', 2.6, 'sprint', CAPTION_PRIORITY.warning);
+        this.rumble?.(0.35, 0.5, 160);
+      }
+    } else if (st === 'winded' && this.time - this.lastSprintCue < PURSUIT_CUE.quiet + 15) {
+      this.envCaption('[the Yeti slows, panting]', 2.2, 'winded', CAPTION_PRIORITY.report);
     }
   }
 
@@ -1351,6 +1380,7 @@ export class GameSession implements Stage {
       multiplier: this.multiplier,
       yetiDistance: this.run.phase === 'chase' ? this.yetiAI.distance : null,
       yetiClosing: this.run.phase === 'chase' && this.presenceCue.closing,
+      yetiState: this.run.phase === 'chase' ? this.yetiAI.pursuitState : '',
       chase: this.run.phase === 'chase',
       crashed: s.crashed,
       canRecover: s.crashTime > 1,
@@ -1377,6 +1407,8 @@ export class GameSession implements Stage {
       yetiPos: this.run.yetiReleased || this.run.phase === 'caveCinematic' ? this.yeti.root.position : null,
       yetiDistance: this.run.yetiReleased ? this.yetiAI.distance : null,
       yetiRunning: chase,
+      yetiEffort: chase ? this.yetiAI.effort : 0,
+      yetiWinded: chase && this.yetiAI.pursuitState === 'winded' ? 1 : 0,
       chaseIntensity: chase ? clamp(1 - (this.yetiAI.distance - 5) / 110, 0, 1) : 0,
       crowdLevel: this.world.resort ? smoothstep(this.world.mountain.finishZ - 400, this.world.mountain.finishZ, s.pos.z) : 0,
       eerie: this.run.phase === 'caveCinematic' ? 1 : this.eerie,

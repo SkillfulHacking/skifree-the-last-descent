@@ -18,6 +18,8 @@ export interface HudFrame {
   yetiDistance: number | null;
   /** the player is losing ground to the Yeti (yeti/presence.ts) */
   yetiClosing?: boolean;
+  /** (round 7) the visible pursuit state: 'tell'/'hunting' → SPRINTING, 'winded' → WINDED */
+  yetiState?: string;
   chase: boolean;
   crashed: boolean;
   canRecover: boolean;
@@ -428,7 +430,13 @@ export class Hud {
       const threat = Math.max(0, Math.min(1, 1 - (d - 3) / 120));
       this.yetiBar.style.width = `${(threat * 100).toFixed(1)}%`;
       const closing = !!f.yetiClosing;
-      this.yetiLabel.textContent = d < 25 ? `YETI  ${Math.round(d)} m  — MOVE!` : closing ? `YETI  ${Math.round(d)} m  ▲ CLOSING` : `YETI  ${Math.round(d)} m`;
+      const st = f.yetiState ?? '';
+      const sprinting = st === 'tell' || st === 'hunting';
+      const tag = d < 25 ? '  — MOVE!' : sprinting ? '  ▲▲ SPRINTING' : st === 'winded' ? '  ▽ WINDED' : closing ? '  ▲ CLOSING' : '';
+      this.yetiLabel.textContent = `YETI  ${Math.round(d)} m${tag}`;
+      // (round 7) steady colour classes, no flashing: amber for a sprint, cool for winded
+      this.yetiWrap.classList.toggle('sprinting', sprinting && d >= 25);
+      this.yetiWrap.classList.toggle('winded', st === 'winded' && d >= 25);
       // (W-076 review F, F7) red only when he is close; losing ground further back is amber
       this.yetiWrap.classList.toggle('near', d < 40);
       this.yetiWrap.classList.toggle('closing', closing && d >= 40);

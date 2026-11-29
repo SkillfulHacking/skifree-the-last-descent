@@ -78,6 +78,8 @@ export class YetiModel {
   private prevFrozen = false;
   private phase = 0;
   private gallopW = 0;
+  private effortW = 0;
+  private windedW = 0;
   private started = false;
   private sA = new PoseSample();
   private sB = new PoseSample();
@@ -297,6 +299,11 @@ export class YetiModel {
     c.phase = this.phase;
     c.freq = freq;
     c.gallop = this.gallopW;
+    // (round 7) eased so a state change never snaps the pose
+    this.effortW += ((anim.effort ?? 0) - this.effortW) * Math.min(1, dt * 3);
+    this.windedW += ((anim.winded ?? 0) - this.windedW) * Math.min(1, dt * 2);
+    c.effort = this.effortW;
+    c.winded = this.windedW;
 
     sampleMode(mode, this.sA, anim.modeTime, c);
     let out = this.sA;

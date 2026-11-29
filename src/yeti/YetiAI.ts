@@ -68,11 +68,41 @@ export const YETI = {
      * (balance/r6/data/speed_slope.json); the cap means that on gentle ground he is never faster than a
      * tucked skier can be. No distance term: the same for every player, wherever the skier is.
      */
-    mode: 'legacy' as 'legacy' | 'terrain',
+    mode: 'legacy' as 'legacy' | 'terrain' | 'states',
     terrainPace: 1,
     paceBase: 12,
     paceSlope: 0.5,
     runFloor: 9,
+  },
+  /**
+   * Round 7 (owner ruling 1, option A): a visible, bounded pursuit (mode 'states'). It replaces the
+   * hidden near/far catch-up (which added up to +16 m/s, and raised the top-speed cap by 6, as a smooth
+   * function of the gap) with states the player is told about:
+   *  - tracking: his ordinary running pace (terrain, slope, trees and snow all matter);
+   *  - hunting: when the skier is more than `huntEnter` m ahead he rears and roars for `tell` s (running
+   *    at `tellPace`), then digs in: his effort rises to +`huntBoost` m/s (× the terrain factor) at
+   *    `effortUp`/s. He can hold it for `huntMax` s at most, or until he is within `huntExit` m;
+   *  - winded: after a full-length hunt he has to recover for `recover` s at `windedPace` of his pace
+   *    before he can hunt again (stamina: a hunt is a bounded effort, never a permanent pace);
+   *  - closing: within `closeEnter` m (left beyond `closeExit` m) he runs at his ordinary pace, and the
+   *    existing lunge applies.
+   * Effort falls at `effortDown`/s. His acceleration limits (accel, braking) are unchanged. The gentle-ground
+   * cap applies in every state. Nothing depends on how well the skier is doing except the gap
+   * thresholds, which are stated to the player (HUD state, roar, gait, breathing, rumble, captions).
+   */
+  states: {
+    huntEnter: 110,
+    huntExit: 70,
+    closeEnter: 35,
+    closeExit: 50,
+    tell: 0.9,
+    tellPace: 0.85,
+    huntBoost: 9,
+    effortUp: 0.9,
+    effortDown: 0.6,
+    huntMax: 11,
+    recover: 6,
+    windedPace: 0.94,
   },
   lungeRange: 13,
   lungeBoost: 7,
@@ -104,6 +134,8 @@ export function tuckedTerminalSpeed(slopeDeg: number): number {
 }
 
 export type YetiPhase = 'dormant' | 'scripted' | 'chase' | 'caught' | 'stopped';
+/** (round 7) the visible pursuit states (mode 'states'); 'lunging' is reported while the lunge runs */
+export type PursuitState = 'tracking' | 'tell' | 'hunting' | 'winded' | 'closing' | 'lunging';
 
 export interface YetiTarget {
   pos: THREE.Vector3;
@@ -143,6 +175,12 @@ export class YetiAI {
   startSkierSpeed = NaN;
   /** the start cap's clock (s) */
   syncClock = 0;
+  /** (round 7, mode 'states') the pursuit state the player is told about, and its bounded effort 0..1 */
+  pursuitState: PursuitState = 'tracking';
+  effort = 0;
+  private stateTime = 0;
+  /** (round 7) the last state change, for the presentation layer (cleared when read) */
+  stateChanged: PursuitState | null = null;
   /** the telegraphed sprint (YETI.pursuit.sprintEvery): 'tell' while he rears and roars, 'sprint' while it runs */
   sprintPhase: 'none' | 'tell' | 'sprint' = 'none';
 
@@ -187,6 +225,10 @@ export class YetiAI {
     // carried the last chase's cooldown (and a lunge in progress) into the next one
     this.lungeTimer = 0;
     this.lungeCooldown = 0;
+    this.pursuitState = 'tracking';
+    this.effort = 0;
+    this.stateTime = 0;
+    this.stateChanged = null;
     if (leapVelocity) {
       this.airborne = true;
       this.vel.copy(leapVelocity);
@@ -308,9 +350,12 @@ export class YetiAI {
     const line = this.mountain.biome.terrain.pursuitLine ?? { base: P.paceBase, slope: P.paceSlope };
     const pace = terrainMode ? P.terrainPace * Math.min(line.base + line.slope * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope))) : YETI.baseSpeed;
     const own = Math.min(pace * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
-    let desired = own + (terrainMode ? 0 : pressure * ramp);
+    const statesMode = P.mode === 'states';
+    let desired = own + (terrainMode || statesMode ? 0 : pressure * ramp);
+    if (statesMode && this.delay <= 0) desired = this.stepStates(dt, gap, desired, terrain * (0.55 + 0.45 * warm));
     // on gentle ground a running beast is not much faster than a gliding skier
     if (!terrainMode && slope < 12) {
+      // (states mode included: the gentle-ground cap is physical, so it holds in every state)
       desired = Math.min(desired, P.gentleBase + P.gentlePerDeg * slope);
       if (P.gentleTerminal) desired = Math.min(desired, Math.max(P.runFloor, tuckedTerminalSpeed(slope)) + P.gentleMargin);
     }
@@ -332,7 +377,9 @@ export class YetiAI {
       this.lungeCooldown = YETI.lungeCooldown;
     }
     if (this.lungeTimer > 0) desired += YETI.lungeBoost;
-    desired = Math.min(desired, YETI.maxSpeed * this.speedMul + (terrainMode ? 0 : far * P.farCap * P.distanceScale) + (this.lungeTimer > 0 ? YETI.lungeBoost : 0));
+    desired = Math.min(desired, YETI.maxSpeed * this.speedMul + (terrainMode || statesMode ? 0 : far * P.farCap * P.distanceScale) + (statesMode ? this.effort * YETI.states.huntBoost : 0) + (this.lungeTimer > 0 ? YETI.lungeBoost : 0));
+    if (statesMode && this.lungeTimer > 0 && this.pursuitState !== 'lunging') this.setPursuitState('lunging');
+    else if (statesMode && this.lungeTimer <= 0 && this.pursuitState === 'lunging') this.setPursuitState(dist < YETI.states.closeExit ? 'closing' : 'tracking');
     if (this.delay > 0) desired = 0;
     this.desired = desired;
 
@@ -347,6 +394,44 @@ export class YetiAI {
     this.setMode(this.lungeTimer > 0 && dist < 6 ? 'grab' : 'run');
 
     this.distance = this.pos.distanceTo(target.pos);
+  }
+
+  private setPursuitState(st: PursuitState) {
+    if (st === this.pursuitState) return;
+    this.pursuitState = st;
+    this.stateTime = 0;
+    this.stateChanged = st;
+  }
+
+  /**
+   * (round 7, mode 'states') advance the visible pursuit state and its bounded effort; returns the
+   * desired speed. `own` is his ordinary pace this frame; `terr` scales the hunt's extra effort with the
+   * ground (steep, off-piste, trees) exactly as it scales his own pace.
+   */
+  private stepStates(dt: number, gap: number, own: number, terr: number): number {
+    const S = YETI.states;
+    this.stateTime += dt;
+    const st = this.pursuitState;
+    if (st === 'lunging') {
+      // the lunge is resolved by the caller; effort eases off meanwhile
+    } else if (st === 'closing') {
+      if (gap > S.closeExit) this.setPursuitState(gap > S.huntEnter ? 'tell' : 'tracking');
+    } else if (st === 'tracking') {
+      if (gap < S.closeEnter) this.setPursuitState('closing');
+      else if (gap > S.huntEnter) this.setPursuitState('tell');
+    } else if (st === 'tell') {
+      if (gap < S.huntExit) this.setPursuitState('tracking');
+      else if (this.stateTime >= S.tell) this.setPursuitState('hunting');
+    } else if (st === 'hunting') {
+      if (gap < S.huntExit) this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
+      else if (this.stateTime >= S.huntMax) this.setPursuitState('winded');
+    } else if (st === 'winded') {
+      if (this.stateTime >= S.recover) this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
+    }
+    const target = this.pursuitState === 'hunting' ? 1 : 0;
+    this.effort = target > this.effort ? Math.min(target, this.effort + S.effortUp * dt) : Math.max(target, this.effort - S.effortDown * dt);
+    const pace = this.pursuitState === 'tell' ? S.tellPace : this.pursuitState === 'winded' ? S.windedPace : 1;
+    return own * pace + this.effort * S.huntBoost * terr;
   }
 
   /** Capture condition: actual 3D proximity; a skier high in the air can escape a grab. */

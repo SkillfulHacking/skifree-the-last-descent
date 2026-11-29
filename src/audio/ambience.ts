@@ -165,7 +165,7 @@ export class Ambience {
     this.coast?.update(step, s.coast ?? 0, now, paused);
     if (paused) return;
 
-    const yb = yetiBreathTargets(s.yetiDistance, s.yetiRunning);
+    const yb = yetiBreathTargets(s.yetiDistance, s.yetiRunning, s.yetiEffort ?? 0, s.yetiWinded ?? 0);
     if (yb.active && s.yetiPos) {
       this.breathTimer -= step;
       if (this.breathTimer <= 0) {
@@ -209,7 +209,7 @@ export class Ambience {
     target(this.powderG.gain, k.powderGain, now, 0.08);
     target(this.powderF.frequency, k.powderFreq, now, 0.08);
 
-    const yb = yetiBreathTargets(s.yetiDistance, s.yetiRunning);
+    const yb = yetiBreathTargets(s.yetiDistance, s.yetiRunning, s.yetiEffort ?? 0, s.yetiWinded ?? 0);
     target(this.yetiG.gain, s.yetiPos ? yb.gain * 1.4 : 0, now, 0.15);
 
     target(this.crowdG.gain, crowdTargets(s.crowdLevel).murmurGain, now, 0.5);

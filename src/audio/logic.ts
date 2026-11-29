@@ -319,10 +319,13 @@ export interface YetiBreathTargets {
   active: boolean;
 }
 
-export function yetiBreathTargets(distance: number | null, running: boolean): YetiBreathTargets {
+export function yetiBreathTargets(distance: number | null, running: boolean, effort = 0, winded = 0): YetiBreathTargets {
   if (distance === null || !Number.isFinite(distance)) return { gain: 0, period: 1.5, active: false };
-  const gain = Math.pow(clamp(1 - (distance - 4) / 116), 1.6);
-  return { gain, period: running ? 0.42 : 1.25, active: gain > 0.01 };
+  // (round 7) hunting: heard from further away and faster; winded: slow, heavy panting
+  const reach = 116 + 60 * clamp(effort) + 30 * clamp(winded);
+  const gain = Math.pow(clamp(1 - (distance - 4) / reach), 1.6) * (1 + 0.35 * clamp(effort));
+  const period = running ? 0.42 - 0.12 * clamp(effort) + 0.35 * clamp(winded) : 1.25;
+  return { gain: Math.min(1, gain), period, active: gain > 0.01 };
 }
 
 export function crowdTargets(level: number): { murmurGain: number; laughRate: number } {

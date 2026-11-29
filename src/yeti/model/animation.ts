@@ -167,6 +167,10 @@ export interface AnimCtx {
   freq: number;
   /** 0..1 knuckle-gallop blend for run */
   gallop: number;
+  /** (round 7) 0..1 hunting effort: chest down, head low, mouth open, longer reach */
+  effort?: number;
+  /** (round 7) 0..1 winded: heaving chest, head up, mouth wide, panting */
+  winded?: number;
 }
 
 // ------------------------------------------------------------------ helpers
@@ -390,6 +394,24 @@ function gallop(o: PoseSample, c: AnimCtx): void {
   o.lookPitch = 0.05;
   o.lookYaw = -c.turn * 0.35;
   o.jaw = 0.35 + 0.12 * Math.sin(TAU * (P - 0.1));
+  // (round 7, owner ruling 1) the pursuit state shows in the body: hunting drives the chest down and
+  // the head forward with the mouth open; winded lifts the head and heaves the chest
+  const ef = c.effort ?? 0;
+  const wd = c.winded ?? 0;
+  if (ef > 0) {
+    o.add('hips', 0.2 * ef);
+    o.add('spine2', 0.12 * ef);
+    o.add('neck', -0.18 * ef);
+    o.jaw += 0.25 * ef;
+    o.lookPitch -= 0.08 * ef;
+  }
+  if (wd > 0) {
+    const heave = Math.sin(TAU * 1.6 * c.time);
+    o.add('hips', -0.08 * wd);
+    o.add('spine2', (-0.1 + 0.05 * heave) * wd);
+    o.add('neck', 0.15 * wd);
+    o.jaw = Math.max(o.jaw, 0.55 + 0.15 * heave * wd);
+  }
 }
 
 const tmpSample = new PoseSample();

@@ -25,7 +25,7 @@ import { it } from 'vitest';
 import '../../src/world/biomes';
 import { buildMountain, yetiSpeedFor, makeCourse, worldSeed, type Difficulty, type LengthMode } from '../../src/game/CourseConfig';
 import { ObstacleField } from '../../src/physics/obstacles';
-import { simulateCourse } from '../../src/game/simulate';
+import { HUMAN_DODGE, simulateCourse } from '../../src/game/simulate';
 import { BiomeEnvironment } from '../../src/world/capabilities/environment';
 import { autopilotInput } from '../../src/debug/autopilot';
 import { NO_INPUT, PHYS_DT, type SkierInput, type SkierState } from '../../src/physics/SkierPhysics';
@@ -81,6 +81,9 @@ export interface TensionRow {
   pace: number;
   /** the gap every 2 s of the chase (m) */
   traj: number[];
+  ytraj: number[];
+  straj: string[];
+  regain: number | null;
   biome: string;
   len: string;
   diff: string;
@@ -115,6 +118,8 @@ export function runTension(biome: BiomeId, len: LengthMode, diff: Difficulty, b:
   const env = new BiomeEnvironment(m, ws, { difficulty: diff });
   const enc = m.profile.encounters(0, Number.isFinite(m.finishZ) ? m.finishZ : 30000)[encIdx]!;
   const traj: number[] = [];
+  const ytraj: number[] = [];
+  const straj: string[] = [];
   let nextT = 0;
   const crashAt = b === 'crash' ? 5 : b === 'lateCrash' ? 20 : null;
   let v0 = NaN;
@@ -136,7 +141,7 @@ export function runTension(biome: BiomeId, len: LengthMode, diff: Difficulty, b:
     // (W-077 experiment B) a fixed pace multiplier for every encounter, like an encounter's speedMul
     yetiSpeed: yetiSpeedFor(diff, biome) * pace,
     snowballs: diff === 'hard',
-    dodge: diff === 'hard',
+    dodge: diff === 'hard' && (P.env.DODGE === 'human' ? HUMAN_DODGE : true),
     maxZ: Math.min(enc.triggerZ + 1500, Number.isFinite(m.finishZ) ? m.finishZ + 50 : Infinity),
     // (crashes are scheduled per chase in order: the first `encIdx` chases get none)
     crashAtChase: crashAt !== null ? [...Array.from({ length: encIdx }, () => 1e9), crashAt] : [],
@@ -156,6 +161,9 @@ export function runTension(biome: BiomeId, len: LengthMode, diff: Difficulty, b:
       const d = y.distance;
       if (ct >= nextT) {
         traj.push(Math.round(d));
+        // (round 7) the Yeti's speed and pursuit state on the same 2 s grid, for the pursuit A/B
+        ytraj.push(+y.speed.toFixed(1));
+        straj.push(((y as unknown as { pursuitState?: string }).pursuitState ?? '').slice(0, 2));
         nextT += 2;
       }
       if (!y.airborne || ct > 1.5) {
@@ -183,6 +191,8 @@ export function runTension(biome: BiomeId, len: LengthMode, diff: Difficulty, b:
     enc: encIdx,
     pace,
     traj,
+    ytraj,
+    straj,
     biome,
     len,
     diff,
@@ -200,6 +210,8 @@ export function runTension(biome: BiomeId, len: LengthMode, diff: Difficulty, b:
     captureT: r.outcome === 'caught' ? f1(lastCt) : null,
     crashGap: crashGap === null ? null : f1(crashGap),
     minAfterCrash: minAfterCrash === null ? null : f1(minAfterCrash),
+    // (round 7) recovery: how much of the gap was won back after the closest point following the crash
+    regain: minAfterCrash === null || traj.length === 0 ? null : f1(traj[traj.length - 1]! - minAfterCrash),
     calls,
     closingS: f1(closingS),
   };
