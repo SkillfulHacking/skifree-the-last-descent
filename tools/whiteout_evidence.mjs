@@ -56,7 +56,10 @@ const settle = (ms) => page.waitForTimeout(ms);
  * records every check and its measured value, so a note can be held to it.
  */
 const LENIENT = !!process.env.LENIENT;
-async function shot(name, note, expect = {}) {
+async function shot(name, note, expect) {
+  // (round 7, W-106: 22 of 32 shots declared nothing) every shot names its subject: an entity that must
+  // be in frame (skier / yeti / letterbox, measured below) or, for a view with no entity, `scene`
+  if (!expect || !['skier', 'yeti', 'letterbox', 'scene'].some((k) => k in expect)) throw new Error(`${name}: no subject declared`);
   await ev(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
   await settle(400);
   await page.screenshot({ path: `${outDir}/${name}.png`, timeout: 1_200_000 });
@@ -199,27 +202,27 @@ if (want('weather')) {
   await framesUntil({ never: true }, 240); // the RUN. banner clears
   const z = Math.min((G.cave?.triggerZ ?? 0) + 120, G.L * 0.4);
   await skiAt(z, 8);
-  await shot('01_clear_window', 'Third-person, clear window (start): broken cloud deck, cloud shadows on the snow, the ridge in sun');
+  await shot('01_clear_window', 'Third-person, clear window (start): broken cloud deck, cloud shadows on the snow, the ridge in sun', { skier: 'main' });
   const tb = await findPhase('build', 20);
   if (tb !== null) {
     await skiAt(z + 200, tb - 24);
-    await shot('02_wall_far', `Third-person, ${24} s before a front: the storm wall on the windward horizon`);
+    await shot('02_wall_far', `Third-person, ${24} s before a front: the storm wall on the windward horizon`, { skier: 'main' });
     await skiAt(z + 260, tb - 9);
-    await shot('03_wall_near', '9 s before the front: the wall crossing the ridges, the deck thickening and lowering, spindrift rising');
+    await shot('03_wall_near', '9 s before the front: the wall crossing the ridges, the deck thickening and lowering, spindrift rising', { skier: 'main' });
     await skiAt(z + 320, tb + 5);
-    await shot('04_build', 'Building (5 s in): the wall over the course, wind and blowing snow up, light flattening');
+    await shot('04_build', 'Building (5 s in): the wall over the course, wind and blowing snow up, light flattening', { skier: 'main' });
   }
   const ts = await findPhase('storm', 20, 14);
   if (ts !== null) {
     await skiAt(z + 400, ts);
-    await shot('05_storm', 'Storm (14 s in): visibility ~80 m, driving snow streaks, trail-marker lamps and rim wands the way through');
+    await shot('05_storm', 'Storm (14 s in): visibility ~80 m, driving snow streaks, trail-marker lamps and rim wands the way through', { skier: 'main' });
   }
   const te = await findPhase('ease', 20, 5);
   if (te !== null) {
     await skiAt(z + 480, te);
-    await shot('06_easing', 'Easing (5 s in): the trailing edge tearing open');
+    await shot('06_easing', 'Easing (5 s in): the trailing edge tearing open', { skier: 'main' });
     await skiAt(z + 520, te + 9);
-    await shot('07_clearing', 'Clearing (~2 s after the storm): sun back through the gaps, cloud shadows breaking up over the ridge');
+    await shot('07_clearing', 'Clearing (~2 s after the storm): sun back through the gaps, cloud shadows breaking up over the ridge', { skier: 'main' });
   }
 }
 
@@ -236,16 +239,16 @@ if (want('vista')) {
   // looking back along the rim — the overhang, its break-offs, the wands behind it on the piste side)
   await P((a) => { const k = window.__skifree; const w = k.world(); const m = w.mountain; return ((w, m, k, a) => { const z = a; const s = m.biome.terrain.ridge.dropSide; const rx = m.ridgeRimX(z); const cz = z - 45; const rxc = m.ridgeRimX(cz); const cx = rxc + s * 12; const ry = m.heightAt(rx, z); k.freeCam([cx, Math.max(m.heightAt(cx, cz), m.heightAt(rxc, cz)) + 3, cz], [rx, ry + 0.5, z + 20], 58); })(w, m, k, a); }, zr);
   await settle(2500);
-  await shot('08_cornice_edge', 'The corniced rim (drop side), from just off the edge: the lip curling over the flank, rim wands set back from it');
+  await shot('08_cornice_edge', 'The corniced rim (drop side), from just off the edge: the lip curling over the flank, rim wands set back from it', { scene: 'rim' });
   await P((a) => { const k = window.__skifree; const w = k.world(); const m = w.mountain; return ((w, m, k, a) => { const z = a + 60; const s = m.biome.terrain.ridge.dropSide; const rx = m.ridgeRimX(z); const cx = rx + s * 8, cz = z; k.freeCam([cx, Math.max(m.heightAt(cx, cz), m.heightAt(rx, cz)) + 6, cz], [rx + s * 900, m.heightAt(rx, z) - 420, z + 380], 60); })(w, m, k, a); }, zr);
   await settle(2500);
-  await shot('09_valley_view', 'Over the edge: the flank falling ~500 m into the valley, far ranges across it');
+  await shot('09_valley_view', 'Over the edge: the flank falling ~500 m into the valley, far ranges across it', { scene: 'valley' });
   await P((a) => { const k = window.__skifree; const w = k.world(); const m = w.mountain; return ((w, m, k, a) => { const z = a + 120; const s = m.biome.terrain.ridge.dropSide; const cx = m.routeX(z) + s * 12, cz = z - 30; const tx = m.profile.centerX(z) - s * (m.profile.halfWidth(z) + 140); k.freeCam([cx, m.heightAt(cx, cz) + 2.6, cz], [tx, m.heightAt(tx, z + 40) + 20, z + 40], 58); })(w, m, k, a); }, zr);
   await settle(2500);
-  await shot('10_crest', 'Across the piste to the crest side: the rocky crest and its tors, sky behind it');
+  await shot('10_crest', 'Across the piste to the crest side: the rocky crest and its tors, sky behind it', { scene: 'crest' });
   await P((a) => { const k = window.__skifree; const w = k.world(); const m = w.mountain; return ((w, m, k, a) => { const z = a; const cz = z - 160; const cx = m.routeX(cz); k.freeCam([cx, m.heightAt(cx, cz) + 45, cz], [m.routeX(z + 250), m.heightAt(m.routeX(z + 250), z + 250) - 20, z + 250], 62); })(w, m, k, a); }, zr);
   await settle(2500);
-  await shot('11_ridge_overview', 'The ridge from above the piste: the course along the top, the drop on one side, the crest on the other');
+  await shot('11_ridge_overview', 'The ridge from above the piste: the course along the top, the drop on one side, the crest on the other', { scene: 'ridge overview' });
 }
 
 // ---- (round 2) the gameplay camera itself on the ridge: the real follow camera and HUD, the run
@@ -260,12 +263,12 @@ if (want('play')) {
   const clearT = await findPhase('clear', 30, 4);
   await skiAt(zRim.z - 60, clearT ?? 8);
   await framesUntil({ never: true }, 90);
-  await shot('27_play_rim_clear', `Gameplay camera, clear window, where the line runs ${zRim.d.toFixed(0)} m from the rim`);
+  await shot('27_play_rim_clear', `Gameplay camera, clear window, where the line runs ${zRim.d.toFixed(0)} m from the rim`, { skier: 'main' });
   const stormT = await findPhase('storm', 40, 8);
   await skiAt(zRim.z - 60, stormT ?? 60);
   await ev(() => window.__skifree.settleWeather());
   await framesUntil({ never: true }, 90);
-  await shot('28_play_rim_storm', 'Gameplay camera, full storm, same stretch of rim');
+  await shot('28_play_rim_storm', 'Gameplay camera, full storm, same stretch of rim', { skier: 'main' });
   // a drift row whose gap is off the line, approached in a storm (its gap markers)
   const row = await P((a) => { const k = window.__skifree; const w = k.world(); const m = w.mountain; return ((w, m, k, a) => { const H = w.environment.hazards; H.ensure(300, m.finishZ - 200); for (const h of H.peek(300, m.finishZ - 200)) { const p = h.params; if (h.kind === 'wind-drift' && p.lead && Math.abs(p.gapX - m.routeX(p.rowZ)) > 10) return { z: p.rowZ, gap: p.gapX, line: m.routeX(p.rowZ) }; } return null; })(w, m, k, a); });
   log('row', JSON.stringify(row));
@@ -273,7 +276,7 @@ if (want('play')) {
     await skiAt(row.z - 95, stormT ?? 60);
     await ev(() => window.__skifree.settleWeather());
     await framesUntil({ never: true }, 30);
-    await shot('29_play_drift_row_storm', `Gameplay camera, storm: a drift row ~${(row.z).toFixed(0)} m, its gap ${(row.gap - row.line).toFixed(0)} m off the line, marked by the orange poles`);
+    await shot('29_play_drift_row_storm', `Gameplay camera, storm: a drift row ~${(row.z).toFixed(0)} m, its gap ${(row.gap - row.line).toFixed(0)} m off the line, marked by the orange poles`, { skier: 'main' });
   }
 }
 
@@ -287,9 +290,9 @@ if (want('cave') && G.cave) {
   const r = await framesUntil({ phase: ['caveCinematic'] }, 900);
   log('cinematic', r.ok);
   for (const [t, name, note, expect] of [
-    [3.0, '12_cave_mouth', 'Cave encounter 3 s: the rimed mouth, snow curtain off the brow'],
-    [8.6, '13_cave_emerge', 'Emergence (8.6 s): the squall rolling in, spindrift across the mouth'],
-    [11.3, '14_cave_roar', 'The roar (11.3 s): snow blasted off the brow'],
+    [3.0, '12_cave_mouth', 'Cave encounter 3 s: the rimed mouth, snow curtain off the brow', { scene: 'cave mouth' }],
+    [8.6, '13_cave_emerge', 'Emergence (8.6 s): the squall rolling in, spindrift across the mouth', { scene: 'cave mouth' }],
+    [11.3, '14_cave_roar', 'The roar (11.3 s): snow blasted off the brow', { scene: 'cave brow' }],
     // the set-up shot (CAVE_GATHER_AT 14.2 → CAVE_TURN_AT 14.7): the Yeti on the ledge past the skier's shoulder
     [14.45, '15_cave_setup', "Set-up (14.45 s): the Yeti on the ledge past the skier's shoulder", { yeti: 'main', skier: 'main' }],
     // the turn to the chase camera (14.7 → 15.8). The leap itself plays after control returns, as the chase's
@@ -302,9 +305,9 @@ if (want('cave') && G.cave) {
     if (process.env.DIAG && name === '15b_cave_turn') {
       log('weather', JSON.stringify(await P((a) => { const k = window.__skifree; const w = k.world(); const m = w.mountain; return ((w, m, k, a) => ({ weather: w.weather, density: w.env.fog.density, override: w.weatherOverride }))(w, m, k, a); })));
       await ev(() => window.__skifree.setVisible('whiteout-blowing-snow', false));
-      await shot('15b_no_blowing_snow', 'diagnostic');
+      await shot('15b_no_blowing_snow', 'diagnostic', { scene: 'diagnostic' });
       await ev(() => window.__skifree.setVisible('storm-dome', false));
-      await shot('15c_no_snow_no_dome', 'diagnostic');
+      await shot('15c_no_snow_no_dome', 'diagnostic', { scene: 'diagnostic' });
     }
   }
 }
@@ -326,7 +329,7 @@ if (want('chase')) {
   }
   log('gap', r.ok);
   if (!r.ok) throw new Error('chase gap could not be set to 18–34 m: refusing to shoot 16/17 under that note');
-  await shot('16_storm_chase', 'Chase in a storm (third-person): the Yeti 18–34 m behind, rear view, distance bar, captions');
+  await shot('16_storm_chase', 'Chase in a storm (third-person): the Yeti 18–34 m behind, rear view, distance bar, captions', { skier: 'main' });
   await ev(() => window.__skifree.hud(false));
   await ev(() => {
     const k = window.__skifree;
@@ -347,7 +350,7 @@ if (want('hard')) {
   const r = await framesUntil({ truthy: 'snowballMarker' }, 3000);
   log('throw', r.ok);
   await framesUntil({ never: true }, 8);
-  await shot('18_hard_snowball_fog', `Hard, in a storm: a snowball's landing ring drawn over the fog (${r.ok ? 'marker up' : 'no throw seen'})`);
+  await shot('18_hard_snowball_fog', `Hard, in a storm: a snowball's landing ring drawn over the fog (${r.ok ? 'marker up' : 'no throw seen'})`, { skier: 'main' });
 }
 
 // ---- the rescue station and the victory (each beat frame-accurate on the cinematic clock)
@@ -360,7 +363,7 @@ if (want('victory')) {
   const ts = await findPhase('storm', 30, 6);
   if (ts !== null) await ev((tt) => window.__skifree.setTime(tt), ts);
   await framesUntil({ above: ['z', G.L - 120] }, 900);
-  await shot('19_station_approach', 'Approaching the rescue station through the storm (gameplay camera)');
+  await shot('19_station_approach', 'Approaching the rescue station through the storm (gameplay camera)', { skier: 'main' });
   const r = await framesUntil({ phase: ['victory', 'finish'] }, 1200);
   log('finish', r.ok);
   // (round 2) one frame per beat at the beat's mid-point, plus the beat changes that matter; the
@@ -373,14 +376,14 @@ if (want('victory')) {
     [11.6, '24_v_yeti_light', 'Victory 11.6 s (beat 5a, the hit): from behind the Yeti toward the station — the lamp on its mast, the shaft reaching him, the pool of light at his feet', { yeti: 'main', yetiPx: 60 }],
     [12.7, '24c_v_yeti_recoil', 'Victory 12.7 s (beat 5b): close on the Yeti in the light, recoiling behind a raised forearm', { yeti: 'main', yetiPx: 120 }],
     [13.4, '24b_v_yeti_leaves', 'Victory 13.4 s (beat 5 end): turning back into the storm', { yeti: 'main' }],
-    [16.0, '25_v_break', 'Victory 16.0 s (beat 6): the storm breaking, the camera rising off the station'],
-    [20.5, '26_v_reveal', 'Victory 20.5 s (beat 7): settled reveal — station, ridge behind, title'],
+    [16.0, '25_v_break', 'Victory 16.0 s (beat 6): the storm breaking, the camera rising off the station', { letterbox: true, scene: 'station' }],
+    [20.5, '26_v_reveal', 'Victory 20.5 s (beat 7): settled reveal — station, ridge behind, title', { scene: 'station reveal' }],
   ];
   const onlyBeats = process.env.BEATS ? process.env.BEATS.split(',') : null;
   // STRIP=1: the whole cinematic, one frame a second (a continuity strip, at the run's viewport)
   if (process.env.STRIP) {
     beats.length = 0;
-    for (let t = 0.5; t <= 23.5; t += 1) beats.push([t, `strip_${String(t.toFixed(1)).padStart(4, '0')}`, `Victory ${t.toFixed(1)} s`]);
+    for (let t = 0.5; t <= 23.5; t += 1) beats.push([t, `strip_${String(t.toFixed(1)).padStart(4, '0')}`, `Victory ${t.toFixed(1)} s`, { scene: 'continuity strip' }]);
   }
   for (const [t, name, note, expect] of beats) {
     await framesUntil({ atLeast: ['cinematicTime', t] }, 900);
