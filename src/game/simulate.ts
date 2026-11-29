@@ -41,6 +41,31 @@ export function worldFor(seed = SEED_DEFAULT) {
   return cached;
 }
 
+/**
+ * (round 7, F6-5) a human-plausible snowball reader: it notices a mark only after a reaction time, may
+ * not notice it at all, and steers away less firmly. Decisions are deterministic per ball (hashed from
+ * the landing point and the model's seed), so identical seeds give identical runs.
+ */
+export interface DodgeModel {
+  /** seconds from the throw until the mark is acted on (perception + decision) */
+  reaction: number;
+  /** probability that a mark is not noticed at all */
+  miss: number;
+  /** steer correction applied while avoiding (the perfect reader uses 0.5) */
+  strength: number;
+  /** stirs the per-ball decisions */
+  seed: number;
+}
+/** reaction ≈ 0.6 s and 25 % unnoticed: an attentive but ordinary player (see balance/r7/README.md) */
+export const HUMAN_DODGE: DodgeModel = { reaction: 0.6, miss: 0.25, strength: 0.4, seed: 1 };
+
+function ballNoticed(b: { to: { x: number; z: number } }, m: DodgeModel): boolean {
+  let h = Math.imul(Math.round(b.to.x * 100) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round(b.to.z * 100), 0xc2b2ae35) ^ Math.imul(m.seed, 0x27d4eb2f);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return (h >>> 0) / 4294967296 >= m.miss;
+}
+
 export interface SimOptions {
   maxTime?: number;
   log?: string[] | null;
@@ -53,8 +78,12 @@ export interface SimOptions {
   yetiSpeed?: number;
   /** Hard: the Yeti throws snowballs (the driver does not dodge them) */
   snowballs?: boolean;
-  /** with snowballs: the driver reads the marked landing zones and changes line (a player who watches) */
-  dodge?: boolean;
+  /**
+   * with snowballs: the driver reads the marked landing zones and changes line (a player who watches).
+   * `true` is the perfect reader (sees every mark the instant it appears). A {@link DodgeModel} is a
+   * human-plausible one (round 7: review F6-5 — Hard was measured only with the perfect reader).
+   */
+  dodge?: boolean | DodgeModel;
   /**
    * the location's physics environment (surface, weather, hazards). Default: a BiomeEnvironment
    * for the mountain's biome and the field's seed (identity on Alpine); null = none.
@@ -131,8 +160,10 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
       // read the marks: if the current line runs through a landing zone, steer out of it
       // (round 4: only on the snow — round 3's dodge also yanked the skis round in the air, and the
       // landing that followed was sideways: the expert's Alpine Classic Hard Standard crash at 215.6 s)
+      const model = typeof opts.dodge === 'object' ? opts.dodge : null;
       for (const b of balls.balls) {
         if (b.landed) continue;
+        if (model && (b.t < model.reaction || !ballNoticed(b, model))) continue;
         // the whole danger window (the end of the fall + the splash), not just the impact instant
         const rem = b.flight - b.t;
         let px = 0;
@@ -153,7 +184,7 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
         if (d < SNOWBALL.hitRadius + 1.5) {
           const toCentre = m.centerX(b.to.z) - b.to.x;
           const dir = Math.abs(px - b.to.x) > 0.6 ? Math.sign(px - b.to.x) : Math.sign(toCentre) || 1;
-          inp.steer = Math.max(-1, Math.min(1, inp.steer - dir * 0.5));
+          inp.steer = Math.max(-1, Math.min(1, inp.steer - dir * (model ? model.strength : 0.5)));
           break;
         }
       }

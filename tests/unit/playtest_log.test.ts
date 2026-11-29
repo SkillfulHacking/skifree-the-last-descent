@@ -64,3 +64,18 @@ describe('build_info root (round 6, Gitar)', () => {
     expect(src).not.toMatch(/import\.meta\.url\)\.pathname/);
   });
 });
+
+describe('assisted demonstrations are marked (round 7, owner ruling 2)', () => {
+  it('a run started under the harness and an autopilot switch are both recorded as assisted', async () => {
+    const { PlaytestLog } = await import('../../src/game/playtestLog');
+    const log = new PlaytestLog();
+    log.runStarted('SEED-1-SPR@WHITE', { difficulty: 'relaxed' }, true);
+    log.assisted('autopilot:skilled');
+    const e = log.toJSON().entries;
+    expect(e[0]).toMatchObject({ kind: 'run', assisted: true });
+    expect(e[1]).toMatchObject({ kind: 'assisted', reason: 'autopilot:skilled' });
+    const plain = new PlaytestLog();
+    plain.runStarted('SEED-1-SPR@WHITE', {});
+    expect(plain.toJSON().entries[0]).toMatchObject({ assisted: false });
+  });
+});

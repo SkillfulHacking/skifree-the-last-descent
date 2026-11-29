@@ -21,7 +21,8 @@ export interface PlaytestSample {
 export type PlaytestEntry =
   | { t: number; kind: 'event'; event: GameEvent }
   | { t: number; kind: 'sample'; sample: PlaytestSample }
-  | { t: number; kind: 'run'; course: string; settings: Record<string, unknown> }
+  | { t: number; kind: 'run'; course: string; settings: Record<string, unknown>; assisted: boolean }
+  | { t: number; kind: 'assisted'; reason: string }
   | { t: number; kind: 'note'; text: string };
 
 export const PLAYTEST_SAMPLE_S = 1;
@@ -52,13 +53,22 @@ export class PlaytestLog {
     return bus.onAny((event) => this.push({ t: +this.t.toFixed(2), kind: 'event', event }));
   }
 
-  runStarted(course: string, settings: Record<string, unknown>) {
+  /**
+   * @param assisted (round 7, owner ruling 2) the run is a facilitator's demonstration (the ?debug
+   *   harness or the autopilot): it is marked so it is never counted as a participant's win
+   */
+  runStarted(course: string, settings: Record<string, unknown>, assisted = false) {
     // (round 6, Gitar: the log held the player-typed custom seed text, though the kit promises no typed
     // text) only the allow-listed, non-identifying settings are kept; the course id carries the seed's
     // number, never its text
     const kept: Record<string, unknown> = {};
     for (const k of PLAYTEST_SETTINGS) if (k in settings) kept[k] = settings[k];
-    this.push({ t: +this.t.toFixed(2), kind: 'run', course, settings: kept });
+    this.push({ t: +this.t.toFixed(2), kind: 'run', course, settings: kept, assisted });
+  }
+
+  /** (round 7) a demonstration aid was switched on during the run (e.g. the autopilot) */
+  assisted(reason: string) {
+    this.push({ t: +this.t.toFixed(2), kind: 'assisted', reason });
     this.sinceSample = Infinity;
   }
 

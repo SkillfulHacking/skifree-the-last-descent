@@ -363,7 +363,7 @@ export class App {
     this.detachProgress = this.progress.attach(s.events, () => !this.debugHarness && !s.debugUsed);
     if (this.playtest && this.world) {
       this.detachPlaytest = this.playtest.attach(s.events);
-      this.playtest.runStarted(this.world.id, this.settings as unknown as Record<string, unknown>);
+      this.playtest.runStarted(this.world.id, this.settings as unknown as Record<string, unknown>, this.debugHarness);
     }
   }
 
@@ -1099,6 +1099,7 @@ export class App {
       crash: () => this.session?.phys.forceCrash('debug'),
       autopilot: (style: AutopilotStyle | null) => {
         if (this.session) this.session.autopilot = style;
+        if (style) this.playtest?.assisted(`autopilot:${style}`);
       },
       placeYeti: (gap: number) => this.session?.debugPlaceYeti(gap),
       /** set a location's cave-cinematic history in memory (default: the current course's location) */

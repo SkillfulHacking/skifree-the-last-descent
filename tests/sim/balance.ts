@@ -123,6 +123,8 @@ export function withPoles(base: (s: SkierState, t: number) => SkierInput): (s: S
 }
 
 /** round 6: an optional per-step sampler during chases (pursuit research); null in normal runs */
+/** (round 7, F6-5) the snowball reader the balance runs use: null = the perfect reader (rounds 4–6) */
+export const DODGE: { model: import('../../src/game/simulate').DodgeModel | null } = { model: null };
 export const CHASE_SAMPLER: { fn: null | ((m: Mountain, s: SkierState, yeti: YetiAI, ct: number) => void) } = { fn: null };
 
 export function measure(spec: RunSpec): RunResult {
@@ -210,7 +212,7 @@ export function measure(spec: RunSpec): RunResult {
     yetiSpeed: yetiSpeedFor(spec.diff, spec.biome),
     maxTime: spec.len === 'sprint' ? 900 : 2400,
     snowballs: spec.diff === 'hard',
-    dodge: spec.diff === 'hard',
+    dodge: spec.diff === 'hard' && (DODGE.model ?? true),
     trace: (_e, ct, sk, yeti, start) => {
       if (!start) CHASE_SAMPLER.fn?.(m, sk, yeti, ct);
       if (start) {

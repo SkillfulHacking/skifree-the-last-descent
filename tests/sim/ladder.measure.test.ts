@@ -44,6 +44,16 @@ it('ladder', async () => {
   if (E.TUNE) applyTune(JSON.parse(E.TUNE));
   if (E.XTUCK) Object.assign(EXPERT_TUCK, { on: true, band: Number(E.XTUCK) });
   if (E.TTOL) BINARY_TUCK.tol = Number(E.TTOL);
+  // (round 7) DODGE=human → HUMAN_DODGE; DODGE=reaction,miss,strength[,seed] → a custom reader
+  if (E.DODGE) {
+    const { HUMAN_DODGE } = await import('../../src/game/simulate');
+    const { DODGE } = await import('./balance');
+    if (E.DODGE === 'human') DODGE.model = HUMAN_DODGE;
+    else {
+      const [reaction, miss, strength, seed] = E.DODGE.split(',').map(Number);
+      DODGE.model = { reaction: reaction!, miss: miss!, strength: strength!, seed: seed ?? 1 };
+    }
+  }
   const tag = E.TAG ?? 'base';
   const out = await outPath(E.OUT, '.measure/ladder.jsonl');
   const key = (r: { biome: string; len: string; diff: string; seed: string; policy: string; pace: number; tag: string }) => `${r.biome}|${r.len}|${r.diff}|${r.seed}|${r.policy}|${r.pace}|${r.tag}`;

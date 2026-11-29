@@ -10,3 +10,15 @@ tools/*.tmp.mjs
 # build-time asset cache (Poly Haven originals; tools/assets/pipeline.mjs)
 .asset-cache/
 .measure/
+
+# Playtest raw material (round 7, owner ruling 2): never in the public repository.
+# Consent records, participant identifiers, raw session sheets, recordings, telemetry exports and
+# unredacted quotations live in the owner's private, access-controlled store (docs/playtest/PRIVACY.md).
+playtest_*.json
+playtest-private/
+docs/playtest/private/
+docs/playtest/sessions/
+**/P[0-9].json
+**/P[0-9][0-9].json
+*.session.md
+*.consent.*
