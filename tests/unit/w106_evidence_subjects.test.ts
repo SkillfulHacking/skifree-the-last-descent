@@ -5,11 +5,16 @@
  * does not; the strip records the skier and the Yeti in view per frame and fails a chase frame without
  * the skier.
  */
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
-const ev = readFileSync('tools/whiteout_evidence.mjs', 'utf8');
-const strip = readFileSync('tools/handoff_strip.mjs', 'utf8');
+type Fs = { readFileSync(p: string, e: string): string };
+let ev = '';
+let strip = '';
+beforeAll(async () => {
+  const fs = (await import('node:fs' as string)) as Fs;
+  ev = fs.readFileSync('tools/whiteout_evidence.mjs', 'utf8');
+  strip = fs.readFileSync('tools/handoff_strip.mjs', 'utf8');
+});
 
 describe('W-106 evidence subjects', () => {
   it('shot() refuses a shot with no declared subject (no default expect)', () => {
@@ -20,10 +25,10 @@ describe('W-106 evidence subjects', () => {
     const calls = [...ev.matchAll(/await shot\(('[^']+'|name)/g)];
     expect(calls.length).toBeGreaterThan(15);
     // the call's argument list runs to the closing `);` of the line
-    for (const line of ev.split('\n').filter((l) => /await shot\('/.test(l))) expect(line, line.trim()).toMatch(/\{ (skier|yeti|letterbox|scene)[:,]/);
+    for (const line of ev.split('\n').filter((l: string) => /await shot\('/.test(l))) expect(line, line.trim()).toMatch(/\{ (skier|yeti|letterbox|scene)[:,]/);
   });
   it('every tabled shot (cave and victory beats) carries a fourth element naming its subject', () => {
-    const rows = ev.split('\n').filter((l) => /^\s*\[\d+(\.\d+)?, '\d+[a-z]?_[a-z_]+',/.test(l));
+    const rows = ev.split('\n').filter((l: string) => /^\s*\[\d+(\.\d+)?, '\d+[a-z]?_[a-z_]+',/.test(l));
     expect(rows.length).toBeGreaterThanOrEqual(14);
     for (const r of rows) expect(r, r.trim()).toMatch(/\{ (skier|yeti|letterbox|scene)[:,][^}]*\}\],?$/);
   });
