@@ -19,6 +19,7 @@ import { RidgeRocks } from './ridgeRocks';
 import { ROCK_ORIGIN } from '../../../art/rockMaterial';
 import { A11Y } from '../../../../core/a11y';
 import { weatherFx } from '../../../look/weatherFx';
+import { TOWER_SPIRES, buildTowers } from './towerSpires';
 import { buildCorniceGeometry, corniceMaterial, corniceSamples, wandGeometry, wandSpots } from './cornice';
 import { buildRimSpindrift, rimSpindriftMaterial } from './rimSpindrift';
 
@@ -66,6 +67,8 @@ export function markerSpots(m: Mountain, z0: number, z1: number): MarkerSpot[] {
 }
 
 interface Chunk {
+  /** (round 7, prototype F) the rock needles in the drop, or null */
+  towers: THREE.InstancedMesh | null;
   /** (round 5) spindrift veils off the lip */
   veils: THREE.Mesh | null;
   group: THREE.Group;
@@ -252,8 +255,14 @@ export class WhiteoutScenery implements SceneryView {
         group.add(rimLamps);
       }
     }
+    // (round 7, prototype F) tall rock needles rising out of the drop
+    const towers = TOWER_SPIRES.on ? buildTowers(this.m, k * CHUNK, (k + 1) * CHUNK, 977) : null;
+    if (towers) {
+      towers.computeBoundingSphere();
+      group.add(towers);
+    }
     this.group.add(group);
-    this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps });
+    this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps, towers });
   }
 
   private drop(k: number, ch: Chunk) {
@@ -262,6 +271,7 @@ export class WhiteoutScenery implements SceneryView {
     ch.geo.dispose();
     ch.lampMat.dispose();
     ch.cornice?.geometry.dispose();
+    ch.towers?.dispose();
     ch.veils?.geometry.dispose();
     ch.wands?.dispose();
     ch.rimLamps?.geometry.dispose();

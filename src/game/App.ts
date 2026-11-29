@@ -201,7 +201,7 @@ export class App {
   async start() {
     // (round 6, art prototypes) ?debug&proto=A|B|C: a Whiteout art-direction prototype (debug harness only)
     const proto = this.debugHarness ? new URLSearchParams(location.search).get('proto') : null;
-    if (proto === 'A' || proto === 'B' || proto === 'C') applyWhiteoutProto(proto);
+    if (proto && /^[A-F]$/.test(proto)) applyWhiteoutProto(proto as 'A' | 'B' | 'C' | 'D' | 'E' | 'F');
     await this.buildWorld(this.settings.quality, this.currentCourse());
     this.loop();
     if (new URLSearchParams(location.search).has('debug')) this.installDebug();

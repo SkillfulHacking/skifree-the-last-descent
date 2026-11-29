@@ -295,6 +295,13 @@ export interface BiomeTerrain {
      * that read as a plateau. Art only: kilometres past the rim, nothing reaches it.
      */
     farRanges?: number;
+    /**
+     * Optional (round 7, owner priority 2, prototype D): the rim runs in bays and headlands instead of a
+     * constant `rim` m from the piste edge. Every `every` m of course a bay recedes up to `depth` m
+     * further out (never closer than `rim`), over `len` m, so from the line the next headland's flank
+     * shows as a rock face falling into the valley. Absent = a constant rim (bit-identical).
+     */
+    bays?: { every: number; depth: number; len: number };
   };
   /** valley wall height (m) */
   wallHeight: number;

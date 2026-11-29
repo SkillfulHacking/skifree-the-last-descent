@@ -19,6 +19,13 @@ export interface FollowTarget {
 
 const ids: number[] = [];
 
+/**
+ * (round 7, owner priority 2, prototype E) frame a ridge's drop from the gameplay camera: within `within` m
+ * of the rim the look point moves `look` m toward the drop, the boom `side` m toward the safe side and
+ * `lift` m up. Off unless a prototype asks for it; never with Reduce Camera Motion.
+ */
+export const CAMERA_DROP = { on: false, within: 90, look: 7, side: 2.5, lift: 1.4 };
+
 export class FollowCamera {
   readonly camera: THREE.PerspectiveCamera;
   private yaw = 0;
@@ -34,6 +41,9 @@ export class FollowCamera {
   private shakeT = 0;
   private dist = 6;
   private fov = 64;
+  /** (round 7, prototype E) how much the drop framing is applied 0..1, and the drop's side (world x sign) */
+  private dropK = 0;
+  private dropSide = 1;
   /** 0..1 how menacing the framing is (chase) */
   chaseFrame = 0;
   shakeScale = 1;
@@ -148,7 +158,19 @@ export class FollowCamera {
     this.avoidS = damp(this.avoidS, avoidK, 4, dt);
     const ay = this.yaw + this.orbitYaw + this.avoidSide * this.avoidS * 1.0 + Math.PI * this.lookBackS;
     const boom = this.dist * (1 - 0.15 * this.avoidS) * (1 - 0.15 * this.lookBackS);
-    const goal = this.tmp.set(t.pos.x - Math.sin(ay) * boom, baseY + height + this.orbitPitch * this.dist + 2.2 * this.avoidS + 0.6 * this.lookBackS, t.pos.z - Math.cos(ay) * boom);
+    // (round 7, prototype E) near a ridge's drop, frame it: the view leans toward the drop and the boom
+    // rises and steps to the safe side, so the void takes a share of the frame. Camera only.
+    let dropX = 0;
+    if (CAMERA_DROP.on && !this.reduceMotion) {
+      const rx = this.mountain.ridgeRimX(t.pos.z);
+      const off = Number.isFinite(rx) ? rx - t.pos.x : Infinity;
+      const k = Number.isFinite(off) ? smoothstep(CAMERA_DROP.within, CAMERA_DROP.within * 0.45, Math.abs(off)) : 0;
+      this.dropK = damp(this.dropK, k, 1.2, dt);
+      dropX = Math.sign(off) || 0;
+    } else this.dropK = damp(this.dropK, 0, 1.2, dt);
+    this.dropSide = dropX || this.dropSide;
+    const dk = this.dropK * (1 - this.lookBackS);
+    const goal = this.tmp.set(t.pos.x - Math.sin(ay) * boom - this.dropSide * CAMERA_DROP.side * dk, baseY + height + this.orbitPitch * this.dist + 2.2 * this.avoidS + 0.6 * this.lookBackS + CAMERA_DROP.lift * dk, t.pos.z - Math.cos(ay) * boom);
 
     // terrain clearance along the boom
     for (let i = 1; i <= 4; i++) {
@@ -187,7 +209,7 @@ export class FollowCamera {
     const look = new THREE.Vector3();
     const ahead = THREE.MathUtils.lerp(4, 15, smoothstep(0, 30, sp));
     const lyaw = this.yaw + Math.PI * this.lookBackS;
-    look.set(t.pos.x + Math.sin(lyaw) * ahead, baseY + 0.6, t.pos.z + Math.cos(lyaw) * ahead);
+    look.set(t.pos.x + Math.sin(lyaw) * ahead + this.dropSide * CAMERA_DROP.look * dk, baseY + 0.6, t.pos.z + Math.cos(lyaw) * ahead);
     // aim slightly down the slope so the upcoming terrain is in view
     const gy = this.mountain.heightAt(look.x, look.z) + 1.2;
     look.y = THREE.MathUtils.lerp(Math.min(look.y, gy), baseY + 1.0, 0.5);
