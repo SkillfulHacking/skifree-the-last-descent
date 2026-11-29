@@ -19,7 +19,7 @@ import { RIM_SPIRES } from './views/ridgeRocks';
 import { TOWER_SPIRES } from './views/towerSpires';
 import { CAMERA_DROP } from '../../../camera/FollowCamera';
 
-export type WhiteoutProto = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type WhiteoutProto = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 
 type Mut<T> = { -readonly [K in keyof T]: T[K] extends readonly unknown[] ? number[] : T[K] extends object ? Mut<T[K]> : T[K] };
 
@@ -68,6 +68,12 @@ export function applyWhiteoutProto(id: WhiteoutProto): void {
     ridge.farRanges = 0.12;
     sea.hidden = true;
     Object.assign(look.valleyShade, { tint: [0.2, 0.26, 0.22], amount: 0.9, below: [80, 500], dist: [200, 900] });
+    RIM_SPIRES.skip = 1;
+  } else if (id === 'G') {
+    // G (after the round-7 blind read: production C ranked first; F's needles were the first rock read as
+    //    spires, but "small, isolated, pasted on"): production C, its cloud deck kept, with the slab spires
+    //    replaced by large needle clusters rooted just below the rim and standing well above it
+    Object.assign(TOWER_SPIRES, { on: true, every: 200, skip: 0.1, count: [4, 7], out: [26, 80], rise: [45, 110], radius: [7, 14] });
     RIM_SPIRES.skip = 1;
   } else {
     // F. the SKYLINE changes: the crest on the far side drops to a low parapet (sky on both sides: a ridge
