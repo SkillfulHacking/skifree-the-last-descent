@@ -113,3 +113,20 @@ Captions and rumble come **at most once every 25 s**. The roar, the body and the
 
   The v2 win rates match v1 within one or two courses per cell. The v2 first-chase numbers (`ab_v2/states_tension.jsonl`) match the table above. Normal: skilled 0, competent 6, early crash 9, late crash 14, poor route 31 and cautious 54 caught of 54. The median gap regained is 93 m after an early crash and 71 m after a late one.
   - The thresholds (110/70/35/50 m) and the sprint length are first choices, not tuned.
+
+## After focused review B (round 7)
+
+Focused review B recommended **not merging** this mode. Its report is filed on the main branch at `round-7/reviews/REVIEW_B_focused.md`.
+
+Fixed on this branch, with tests that fail on the earlier code (`pursuit_states.test`):
+- **B7-7:** a sprint cut short because the gap fell below `huntExit` skipped the rest, so sprints could chain (21.7 s of sprinting in 22.4 s). Any sprint that ends now earns the 8 s rest.
+- **B7-8:** the HUD dropped SPRINTING while about 1.7 s of sprint effort remained. The HUD now shows the state the player feels (`shownState`): SPRINTING while more than 15 % of the effort remains.
+
+Still open:
+- **B7-9:** in this mode his "own pace" is a flat 16.5 m/s, slower on steep ground, and snow type plays no part. The owner's ruling requires terrain and snow to matter.
+- **B7-10:** Hard sprints peak at 30.0 m/s (legacy 27.1). The 26–28 m/s quoted above is wrong for Hard.
+- **B7-12 / B7-13:** the A/B data predate these fixes. They were run on the round-6 balance, not round 7's (keep 0.7, Fjord and Whiteout Hard ×1.00), and do not cover the keyboard drivers, Endless or skip/watch parity for v2. Both the A/B and the Classic test need re-running before any merge decision.
+- The caption and rumble limit (25 s) is shorter than a full sprint cycle, so a far-ahead player on Normal is told every sprint.
+- Whiteout Normal is closer under this mode: the competent driver's median closest gap is 18 m, against 32 m under legacy.
+
+The mode stays experimental. The default remains `legacy`, and nothing here is in the release candidate.

@@ -400,6 +400,15 @@ export class YetiAI {
     this.distance = this.pos.distanceTo(target.pos);
   }
 
+  /**
+   * (focused review B7-8) the state the player is told: the sprint's extra effort eases off over ~1.7 s
+   * after a hunt ends, and while a meaningful part of it remains the HUD keeps saying so
+   */
+  get shownState(): PursuitState {
+    const st = this.pursuitState;
+    return (st === 'tracking' || st === 'closing') && this.effort > 0.15 ? 'hunting' : st;
+  }
+
   private setPursuitState(st: PursuitState) {
     if (st === this.pursuitState) return;
     this.pursuitState = st;
@@ -428,8 +437,12 @@ export class YetiAI {
       if (gap < S.huntExit) this.setPursuitState('tracking');
       else if (this.stateTime >= S.tell) this.setPursuitState('hunting');
     } else if (st === 'hunting') {
-      if (gap < S.huntExit) this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
-      else if (this.stateTime >= S.huntMax) this.setPursuitState('winded');
+      // (focused review B7-7: a sprint cut short by the gap skipped the rest, so sprints could chain)
+      // a sprint that ends early still earns the rest before the next one
+      if (gap < S.huntExit) {
+        this.restLeft = S.rest;
+        this.setPursuitState(gap < S.closeEnter ? 'closing' : 'tracking');
+      } else if (this.stateTime >= S.huntMax) this.setPursuitState('winded');
     } else if (st === 'winded') {
       if (this.stateTime >= S.recover) {
         this.restLeft = S.rest;

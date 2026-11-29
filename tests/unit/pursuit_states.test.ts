@@ -17,7 +17,7 @@ function run(gapAt: (t: number) => number, seconds: number, z0 = zAtSlope(m, 15)
   y.place(m.routeX(z0), z0, 0);
   y.startChase(null);
   const target = { pos: new THREE.Vector3(), vel: new THREE.Vector3(0, 0, 18), airborne: false };
-  const out: { t: number; st: PursuitState; v: number; e: number; desired: number }[] = [];
+  const out: { t: number; st: PursuitState; shown: PursuitState; v: number; e: number; desired: number }[] = [];
   for (let i = 0; i < seconds / DT; i++) {
     const t = i * DT;
     const x = m.routeX(z0);
@@ -26,7 +26,7 @@ function run(gapAt: (t: number) => number, seconds: number, z0 = zAtSlope(m, 15)
     const g = gapAt(t);
     target.pos.set(x, m.heightAt(x, z0 + g), z0 + g);
     y.update(DT, target);
-    out.push({ t, st: y.pursuitState, v: y.speed, e: y.effort, desired: y.desired });
+    out.push({ t, st: y.pursuitState, shown: y.shownState, v: y.speed, e: y.effort, desired: y.desired });
   }
   return out;
 }
@@ -62,6 +62,20 @@ describe('visible pursuit states', () => {
     }
     expect(longest).toBeLessThanOrEqual(S.huntMax + DT);
     expect(Math.max(...r.map((p) => p.v))).toBeLessThanOrEqual(YETI.baseSpeed + S.huntBoost + 0.05);
+  });
+
+  it('(review B7-7) a sprint cut short by the gap still earns the rest: no chained sprints', () => {
+    // the gap far, then inside huntExit after 3 s of sprinting, then far again at once — every 4 s
+    const r = run((t) => (t % 4 < 3 ? 200 : 40), 30);
+    const starts = r.filter((p, i) => i > 0 && p.st === 'hunting' && r[i - 1]!.st !== 'hunting').map((p) => p.t);
+    expect(starts.length).toBeGreaterThan(1);
+    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBeGreaterThanOrEqual(S.rest);
+  });
+
+  it('(review B7-8) the HUD keeps saying sprinting while the sprint effort is still meaningful', () => {
+    const r = run((t) => (t < 6 ? 200 : 40), 12);
+    for (const p of r) if (p.e > 0.15) expect(p.shown === 'hunting' || p.st === 'winded' || p.st === 'lunging').toBe(true);
+    expect(r.some((p) => p.st !== 'hunting' && p.shown === 'hunting')).toBe(true);
   });
 
   it('hysteresis: a gap hovering around the entry threshold does not flicker the state', () => {

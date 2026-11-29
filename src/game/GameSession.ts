@@ -1380,7 +1380,7 @@ export class GameSession implements Stage {
       multiplier: this.multiplier,
       yetiDistance: this.run.phase === 'chase' ? this.yetiAI.distance : null,
       yetiClosing: this.run.phase === 'chase' && this.presenceCue.closing,
-      yetiState: this.run.phase === 'chase' ? this.yetiAI.pursuitState : '',
+      yetiState: this.run.phase === 'chase' ? this.yetiAI.shownState : '',
       chase: this.run.phase === 'chase',
       crashed: s.crashed,
       canRecover: s.crashTime > 1,
