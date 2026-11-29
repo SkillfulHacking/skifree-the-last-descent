@@ -227,15 +227,10 @@ export class Hud {
    */
   placeCaption(headY: number, feetY: number) {
     const el = this.cap;
-    const h = el.getBoundingClientRect().height || 40;
-    const floor = innerHeight - Math.max(56, innerHeight * 0.08);
-    if (feetY + 14 + h <= floor) {
-      el.style.top = `${feetY + 14}px`;
-      el.style.bottom = 'auto';
-    } else {
-      el.style.top = `${Math.max(8, headY - 14 - h)}px`;
-      el.style.bottom = 'auto';
-    }
+    const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+    const h = el.getBoundingClientRect().height || 40 * scale; // zoomed (screen) px
+    el.style.top = `${captionTop(headY, feetY, h, innerHeight, scale)}px`;
+    el.style.bottom = 'auto';
   }
   /** back to the stylesheet's place (menus, cinematics) */
   resetCaptionPlace() {
@@ -518,4 +513,19 @@ export class Hud {
     this.trick.classList.remove('pop');
     this.danger.style.opacity = '0';
   }
+}
+
+/**
+ * (round 7; focused review E7-1: the HUD sits inside CSS `zoom: --ui-scale`, so a top written in screen
+ * px landed `scale ×` lower — off the screen at UI 150 % and on 1440p/4K defaults) where the caption box
+ * goes, in the HUD's own (unzoomed) px. Inputs are screen px: the skier's projected helmet and skis, the
+ * caption's zoomed height, the viewport height. Below the skis if the box fits above the bottom HUD band,
+ * otherwise above the helmet; always inside the viewport.
+ */
+export function captionTop(headY: number, feetY: number, h: number, viewH: number, scale: number): number {
+  const floor = viewH - Math.max(56, viewH * 0.08);
+  const below = feetY + 14;
+  const screenTop = below + h <= floor ? below : headY - 14 - h;
+  const clamped = Math.min(Math.max(8, screenTop), Math.max(8, viewH - 8 - h));
+  return clamped / scale;
 }

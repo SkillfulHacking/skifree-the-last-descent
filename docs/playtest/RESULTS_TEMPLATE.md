@@ -4,7 +4,7 @@
 
 ## Sessions
 - **Number of participants:** _ (adults 18+, recruited by the owner)
-- **Dates:** _
+- **When:** _ (month and year only: exact session dates with so few participants could identify someone)
 - **Builds:** `gitHead` _ / `srcHash` _ (list each, if more than one)
 - **Mix:**
   - by self-described experience: rarely _ / casually _ / regularly _;
