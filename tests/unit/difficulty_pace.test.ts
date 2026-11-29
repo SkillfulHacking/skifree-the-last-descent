@@ -22,7 +22,8 @@ describe('per-location difficulty pace', () => {
   });
   it('Whiteout: Hard is mostly the storm; its Yeti is within 3 % of Normal’s', () => {
     expect(yetiSpeedFor('normal', 'whiteout')).toBeCloseTo(1.06, 9);
-    expect(yetiSpeedFor('hard', 'whiteout')).toBeCloseTo(DIFFICULTY.hard.yetiSpeed * 1.02, 9);
+    // (round 7, P1: a clean expert lost the Classic Hard Sprint at 1.02 — balance/r7/README.md)
+    expect(yetiSpeedFor('hard', 'whiteout')).toBeCloseTo(DIFFICULTY.hard.yetiSpeed * 1.0, 9);
     expect(yetiSpeedFor('hard', 'whiteout') / yetiSpeedFor('normal', 'whiteout')).toBeLessThan(1.03);
     expect(yetiSpeedFor('relaxed', 'whiteout')).toBe(DIFFICULTY.relaxed.yetiSpeed);
   });

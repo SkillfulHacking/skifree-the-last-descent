@@ -119,7 +119,9 @@ export function makeWhiteoutBiome(): Biome {
       encounterPace: 1,
       // (Round 5, W-095: on Normal a competent weather reader was never pressed — the gap only grew)
       // Normal's fixed pace ×1.06: a clean run still escapes; mistakes and slow lines now cost ground
-      difficultyPace: { normal: 1.06, hard: 1.02 },
+      // (round 7, P1 / review B7-3: at ×1.02 the Classic Hard Sprint was lost by a clean expert with no
+      // crash and no snowball hit; ×1.01 won it by 4.6 m — a knife-edge; ×1.00 wins by 20 m)
+      difficultyPace: { normal: 1.06, hard: 1.0 },
       // (round 6) a competent skier's measured speed by grade here (balance/r6/data/speed_slope.json)
       pursuitLine: { base: 11.5, slope: 0.462 },
       // a high bare ridge: broad open bowls and ridgelines, with sheltered gullies and the last
