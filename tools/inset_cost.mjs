@@ -71,6 +71,8 @@ const res = await p.evaluate(async (FRAMES) => {
       phase: st.phase,
       main: pf.passes.main,
       inset: pf.passes.inset,
+      // (round 9) what the inset camera sees, by scene group, every 25th sample
+      breakdown: k % 25 === 0 ? (s.insetBreakdown?.() ?? null) : undefined,
     });
   }
   s.timePasses(false);

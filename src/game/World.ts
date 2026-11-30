@@ -254,10 +254,13 @@ export class World {
   caveSliceMaxMs = 0;
   /** the same, per kind */
   readonly caveSliceMax = { dressing: 0, cave: 0 };
+  /** (round 9) cave building in the last update, ms (the slow-frame log reads it) */
+  caveSliceLastMs = 0;
   private timeSlice<T>(kind: 'dressing' | 'cave', f: () => T): T {
     const t0 = performance.now();
     const r = f();
     const ms = performance.now() - t0;
+    this.caveSliceLastMs += ms;
     if (ms > this.caveSliceMax[kind]) this.caveSliceMax[kind] = ms;
     if (ms > this.caveSliceMaxMs) this.caveSliceMaxMs = ms;
     return r;
@@ -600,6 +603,7 @@ export class World {
   }
 
   update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, streamBudgetMs: number = STREAM_BUDGET_MS) {
+    this.caveSliceLastMs = 0;
     // (round 8, W-105) the warm-up probe is hidden after the load compile (kept: its program stays linked)
     if (this.markerProbe?.visible) this.markerProbe.visible = false;
     this.frameTime = time;

@@ -46,6 +46,7 @@ const res = await p.evaluate(
     s.hud?.(false);
     s.autopilot('skilled');
     const step = [];
+    const slow = [];
     const render = [];
     let restarts = 0;
     let cinematics = 0;
@@ -122,7 +123,10 @@ const res = await p.evaluate(
       }
       const a = performance.now();
       s.frames(1, 1 / 60);
-      step.push(performance.now() - a);
+      const ms = performance.now() - a;
+      step.push(ms);
+      // (round 9, owner priority 6) a slow step is logged with what it was spent on and where the run was
+      if (ms > 16 && slow.length < 400) slow.push({ ...(s.frameContext?.() ?? {}), ms: +ms.toFixed(1) });
       lastZ = z();
       if (lastZ >= KM * 1000) break;
       if (++i % RE === 0) {
@@ -135,7 +139,7 @@ const res = await p.evaluate(
     }
     sample();
     watchPrograms();
-    return { cinematics, step, render, restarts, z: lastZ, heapMB: s.heap?.() ? s.heap() / 1048576 : null, perf: s.perf(), perKm, programs0, links };
+    return { cinematics, step, render, restarts, z: lastZ, heapMB: s.heap?.() ? s.heap() / 1048576 : null, perf: s.perf(), perKm, programs0, links, slow };
   },
   [KM, RENDER_EVERY, CINE],
 );
@@ -164,6 +168,7 @@ const summary = {
   programLinksInPlay: res.links.length,
   programRelinks: res.links.filter((l) => l.relink).length,
   programLinks: res.links,
+  slowSteps: res.slow,
   caveSliceMaxMs: res.perf.caveSliceMaxMs,
   caveSlice: res.perf.caveSlice,
   maxCalls: Math.max(...res.perKm.map((k) => k.calls)),

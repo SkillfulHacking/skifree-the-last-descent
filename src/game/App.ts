@@ -17,6 +17,9 @@ import { YetiModel } from '../yeti/YetiModel';
 import { AudioEngine } from '../audio/AudioEngine';
 import { Input, ACTION_LABELS, keyName, type Action, DEFAULT_BINDINGS, type GameplayInput, rebindKey } from '../input/Input';
 
+/** (round 9) a frame slower than this (CPU ms) is logged with its context (perf().slowFrames) */
+export const SLOW_FRAME_MS = 16;
+
 const NEUTRAL_INPUT: GameplayInput = { steer: 0, tuck: 0, brake: 0, drift: false, pop: false, recoverPressed: false, recoverHeld: false, lookBack: false, pausePressed: false, skipPressed: false, camX: 0, camY: 0 };
 import { Hud } from '../ui/Hud';
 import { MenuSystem, type Screen, type MenuItem } from '../ui/Menu';
@@ -952,10 +955,12 @@ export class App {
       const gl = this.timePasses ? this.renderer.getContext() : null;
       gl?.finish();
       let t = performance.now();
+      const tr = t;
       this.renderer.render(w.scene, this.camera);
       gl?.finish();
       const i = this.renderer.info.render;
       this.passStats.main = { calls: i.calls, triangles: i.triangles, ms: gl ? performance.now() - t : 0 };
+      this.lastRenderMs = performance.now() - tr;
       if (rear) {
         t = performance.now();
         this.renderRearView(rear);
@@ -1058,7 +1063,55 @@ export class App {
     this.audioHint?.classList.toggle('hidden', !need);
   }
 
+  /**
+   * (round 9, owner priority 6) every frame whose CPU time passes SLOW_FRAME_MS, with what it was spent
+   * on (the session's profile and the render passes) and where the run was: phase, distance, the
+   * course segment, the location, streaming backlog, cave slicing and new shader programs. The last 200
+   * are kept; perf().slowFrames reads them.
+   */
+  private readonly slowFrames: Array<Record<string, number | string | null>> = [];
+  private lastPrograms = 0;
+  private logSlowFrame(frameMs: number) {
+    const programs = this.renderer.info.programs?.length ?? 0;
+    const newPrograms = programs - this.lastPrograms;
+    this.lastPrograms = programs;
+    if (frameMs < SLOW_FRAME_MS) return;
+    const rec = this.frameContext(newPrograms);
+    if (!rec) return;
+    rec.ms = +frameMs.toFixed(1);
+    this.slowFrames.push(rec);
+    if (this.slowFrames.length > 200) this.slowFrames.shift();
+  }
+
+  /** what the last frame spent its CPU time on, and where the run was (null outside a run) */
+  private frameContext(newPrograms: number | null = null): Record<string, number | string | null> | null {
+    if (!this.session || !this.world) return null;
+    const s = this.session;
+    const w = this.world;
+    const z = s.phys.s.pos.z;
+    return {
+      ms: null,
+      phase: s.run.phase,
+      km: +(z / 1000).toFixed(3),
+      segment: w.mountain.profile.segmentAt(z) ?? null,
+      biome: w.biome.id,
+      physMs: +s.profile.physMs.toFixed(1),
+      physSteps: s.profile.physSteps,
+      worldMs: +s.profile.worldMs.toFixed(1),
+      visualsMs: +s.profile.visualsMs.toFixed(1),
+      cuesMs: +s.profile.cuesMs.toFixed(1),
+      cineMs: +s.profile.cineMs.toFixed(1),
+      renderMs: +this.lastRenderMs.toFixed(1),
+      terrainPending: w.terrain.pending,
+      caveSliceMs: +w.caveSliceLastMs.toFixed(1),
+      newPrograms,
+      particles: w.particles.aliveCount,
+    };
+  }
+  private lastRenderMs = 0;
+
   private trackPerf(dt: number, frameMs: number) {
+    this.logSlowFrame(frameMs);
     const p = this.perf;
     p.frames++;
     p.acc += dt;
@@ -1114,7 +1167,7 @@ export class App {
       perf: () => {
         const s = [...this.perf.samples].sort((a, b) => a - b);
         const i = this.renderer.info;
-        return { fps: this.perf.fps, p50: s[Math.floor(s.length * 0.5)] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, calls: this.passStats.main.calls + (this.passStats.inset?.calls ?? 0), triangles: this.passStats.main.triangles + (this.passStats.inset?.triangles ?? 0), passes: { main: { ...this.passStats.main }, inset: this.passStats.inset ? { ...this.passStats.inset } : null }, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0, particles: this.world?.particles.aliveCount ?? 0, terrainPending: this.world?.terrain.pending ?? 0, caveSliceMaxMs: +(this.world?.caveSliceMaxMs ?? 0).toFixed(2), caveSlice: this.world ? { dressing: +this.world.caveSliceMax.dressing.toFixed(2), cave: +this.world.caveSliceMax.cave.toFixed(2) } : null };
+        return { slowFrames: [...this.slowFrames], fps: this.perf.fps, p50: s[Math.floor(s.length * 0.5)] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, calls: this.passStats.main.calls + (this.passStats.inset?.calls ?? 0), triangles: this.passStats.main.triangles + (this.passStats.inset?.triangles ?? 0), passes: { main: { ...this.passStats.main }, inset: this.passStats.inset ? { ...this.passStats.inset } : null }, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0, particles: this.world?.particles.aliveCount ?? 0, terrainPending: this.world?.terrain.pending ?? 0, caveSliceMaxMs: +(this.world?.caveSliceMaxMs ?? 0).toFixed(2), caveSlice: this.world ? { dressing: +this.world.caveSliceMax.dressing.toFixed(2), cave: +this.world.caveSliceMax.cave.toFixed(2) } : null };
       },
       /** (round 8, D7-4) time each render pass to gl.finish() (measurement only: it stalls the pipeline) */
       timePasses: (on: boolean) => {
@@ -1175,6 +1228,44 @@ export class App {
       },
       input: this.input,
       frames: (n: number, dt = 1 / 30) => this.session?.debugFrames(n, dt),
+      /** (round 9, perf captures) the last frame's CPU breakdown and where the run was */
+      frameContext: () => this.frameContext(),
+      /**
+       * (round 9, owner priority 6: the Low inset) what the rear-view camera sees, by scene group: visible
+       * meshes whose bounds meet its frustum, their triangles (× instances) and distance band
+       */
+      insetBreakdown: () => {
+        if (!this.world) return null;
+        const cam = this.rearCam;
+        cam.updateMatrixWorld();
+        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+        const groups: Record<string, { tris: number; meshes: number; far: number }> = {};
+        const sph = new THREE.Sphere();
+        const camPos = cam.getWorldPosition(new THREE.Vector3());
+        const top = (o: THREE.Object3D) => {
+          let t = o;
+          while (t.parent && t.parent !== this.world!.scene) t = t.parent;
+          return t.name || t.type;
+        };
+        this.world.scene.traverseVisible((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh || !m.geometry) return;
+          if (m.frustumCulled) {
+            if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+            sph.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+            if (!fr.intersectsSphere(sph)) return;
+          }
+          const g = m.geometry;
+          const tris = (g.index ? g.index.count : (g.getAttribute('position')?.count ?? 0)) / 3;
+          const inst = (m as unknown as THREE.InstancedMesh).isInstancedMesh ? (m as unknown as THREE.InstancedMesh).count : 1;
+          const k = top(m);
+          const e = (groups[k] ??= { tris: 0, meshes: 0, far: 0 });
+          e.tris += tris * inst;
+          e.meshes++;
+          e.far = Math.max(e.far, Math.round(sph.center.distanceTo(camPos)));
+        });
+        return { far: cam.far, groups };
+      },
       /**
        * (tests) step n frames at a fixed dt through the REAL input pipeline (keyboard, pads), as the
        * loop does when playing — with hold(true) the loop itself steps nothing, so the run is
