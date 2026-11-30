@@ -157,3 +157,18 @@ These statuses come from simulations, measurements and two blind model reviewers
 | W-110 (new) | R7V-24, Whiteout Hard Sprint, production rules: every skilled policy, including a near-perfect snowball reader, is caught at about 1.05 km with 0 crashes | **OPEN.** Cause: Yeti start gap 39 m (others 50–59), the skier's settled pace level with the Yeti's, and direct hits deciding the chase. Remedies listed, none applied |
 | W-103 / E7-2 | RUN. placed once per showing (`runLayout`); its entry scale removed (it grew 4–6 px while showing); behavioural e2e checks size and position over the whole window | **FIXED, end-to-end:** 109 px at UI 100 %, 162 px at 150 %, no movement, no overlap (`round-8/a11y/e2e_a11y.txt`). Human legibility unverified |
 | Sonar r8 | Quality gate: Security Rating C on new code since 70a32a2 | **OPEN, CAUSE UNIDENTIFIED** (the issue list could not be read from the build environment) |
+
+## Round 9 status (playable preview first; focused work; no six-reviewer round)
+
+These statuses come from simulations, measurements and three blind model reviewers. **No human has played the game yet.** Previous reviewer scores are unchanged.
+
+| ID | Round-9 change | Status |
+|---|---|---|
+| Preview | `npm run build:preview`: Whiteout · Normal · Sprint first-visit defaults, tutorial on, and a build badge (commit · sources). It writes `dist-preview/`, never `dist/`. It is hosted as a private Claude artifact (not GitHub Pages), with a static zip and `docs/playtest/PREVIEW.md` | **DELIVERED.** Smoke-tested headless (menu, defaults, badge, run start, no console errors). Not yet played by a human |
+| W-110 | A throw now always leaves ≥ 1.75 s from mark to danger, and costs the Yeti 20 % of his speed for 0.9 s (`balance/r9/W110.md`) | **FIXED (simulated).** R7V-24: 0/3 → 3/3 clean wins. Held-out Hard improves in every location and length. The regression test fails on the old rules |
+| W-111 (new) | Some held-out Hard **Standard** courses are lost without a crash by every strategy tried. Without snowballs they are won | **OPEN.** Alpine R9H-30; Fjord R9H-06, -07, -14, -24; Whiteout R9H-06, -28 |
+| W-101 / lee | Wind meter, SHELTER LEFT/RIGHT on the storm pill, lee captions. `weather.shelter()` is the physics' own lee term | **CUES DONE; THE LEE IS NOT YET USEFUL.** On Hard the lee reader does no better (30/32 vs 32/32 Sprint). `STORM_HARD` stays off |
+| W-078 / off-edge | Going over the ridge edge is now a visible fall (1.1 s), then `relocate()` and BACK ON THE PISTE, on every difficulty and layout (`off_edge_recovery`, 12 cases) | **DONE.** Production's banked piste holds a skier 36 m short of the rim at 1.2 km. Hard instant defeat is deferred, as ruled |
+| W-107 | gorge2: a lower, broken far side; a darker floor; clearer clear spells; layered rock; a gentler roll; storm beacons; no rope. Four iterations | **OPEN, NOT APPROVED.** Both blind readers named the cliff edge and the valley unprompted, but scored 4 and 5 (Round 8's gorge: 5 under the same prompt). The remaining failures are geometry |
+| W-105 | Slow frames are logged with their phase, place and CPU breakdown. Inset breakdown by scene group (a Gitar finding fixed) | **LINKS HELD AT 0** (12 km, uncontended). 16 frames over 16 ms and 1 over 33 ms (34 ms, one 33 ms cave-build slice): 14 of 16 are world streaming. Low inset 26.5 %, not reduced; the Yeti model is 37 % of its triangles (next step: an inset-only Yeti LOD) |
+| Sonar | Security Rating C on new code (since 70a32a2) | **OPEN, CAUSE UNIDENTIFIED.** Waiting for the owner's issue details, as instructed; not guessed at |
