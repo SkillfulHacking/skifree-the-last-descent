@@ -5,7 +5,7 @@ import { applyWhiteoutProto } from '../world/biomes/whiteout/protos';
 import { PlaytestLog } from './playtestLog';
 import { A11Y } from '../core/a11y';
 import * as THREE from 'three';
-import { warmupWithoutLocalLights } from './warmupLights';
+import { followYetiRim, warmupWithoutLocalLights } from './warmupLights';
 import { weatherFx, WEATHER_FX_REDUCED } from '../world/look/weatherFx';
 import { atmosphere } from '../world/look/atmosphere';
 import { World } from './World';
@@ -54,6 +54,8 @@ export function rearInsetFov(d: number): number {
   const f = (2 * Math.atan(2.6 / (REAR_INSET_FILL * 2 * Math.max(1, d))) * 180) / Math.PI;
   return Math.min(48, Math.max(9, f));
 }
+
+type PassStat = { calls: number; triangles: number; ms: number };
 
 export class App {
   readonly renderer: THREE.WebGLRenderer;
@@ -238,10 +240,12 @@ export class App {
     this.skier = new SkierModel({ quality: q, jacketColor: skierLook(this.progress.saved.cosmetics).jacketColor });
     this.yeti = new YetiModel({ quality: q });
     world.scene.add(this.skier.root, this.yeti.root);
-    // cold rim light that makes the white beast read against white snow (always in the scene: no recompiles)
+    // cold rim light that makes the white beast read against white snow (always in the scene: no recompiles).
+    // (round 8, W-105 / review D7-1) it is a child of the scene, not of the Yeti: hidden with the Yeti it
+    // left the light count, and a program's key includes that count, so 'rim only' was a third, unwarmed
+    // light state. It follows the Yeti each frame (followYetiRim) and is dark until he is released.
     const rim = new THREE.PointLight(0x9cc8ff, 0, 14, 2);
-    rim.position.set(0, 3.2, -2.2);
-    this.yeti.root.add(rim);
+    world.scene.add(rim);
     this.yetiRim = rim;
     this.yeti.setVisible(false);
     this.world = world;
@@ -264,7 +268,10 @@ export class App {
     // (round 7, W-105) a program's key includes the count of local lights in view: the warm-up above sees
     // the lodge's or the rescue station's lamps, open slopes see none, so every material linked a second
     // program in play (7 links in the first 1.5 km). Compile the no-local-lights variant too.
-    warmupWithoutLocalLights(this.renderer, world.scene, this.camera);
+    warmupWithoutLocalLights(this.renderer, world.scene, this.camera, [rim], () => {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.render(world.scene, this.camera);
+    });
     this.yeti.setVisible(false);
     this.loadingBar.style.width = '100%';
     console.info(`[skifree] ${world.id} built in ${(performance.now() - t0).toFixed(0)} ms (${q}); obstacles loaded: ${world.obstacles.obstacleCount}`);
@@ -915,19 +922,38 @@ export class App {
       this.camera.fov = this.freeCam.fov;
       this.camera.updateProjectionMatrix();
     }
-    if (this.yetiRim) this.yetiRim.intensity = this.session && this.session.run.yetiReleased ? 6 : 0;
+    if (this.yetiRim) {
+      this.yetiRim.intensity = this.session && this.session.run.yetiReleased && this.yeti?.root.visible ? 6 : 0;
+      if (this.yeti) followYetiRim(this.yetiRim, this.yeti.root);
+    }
     if (this.mode === 'menu' || this.mode === 'loading') w.updateOrigin(this.camera.position);
     // the rear-view pose is computed in absolute coordinates BEFORE the origin shift, so both
     // cameras are shifted together with the scene (B2)
     const rear = this.prepareRearView();
     w.renderShifted([this.camera, this.rearCam], () => {
+      // (round 8, review D7-4) renderer.info resets on every render(): each pass's draw calls and
+      // triangles are kept, and in measurement mode (?debug, timePasses) each pass is timed to gl.finish()
+      const gl = this.timePasses ? this.renderer.getContext() : null;
+      gl?.finish();
+      let t = performance.now();
       this.renderer.render(w.scene, this.camera);
-      if (rear) this.renderRearView(rear);
+      gl?.finish();
+      const i = this.renderer.info.render;
+      this.passStats.main = { calls: i.calls, triangles: i.triangles, ms: gl ? performance.now() - t : 0 };
+      if (rear) {
+        t = performance.now();
+        this.renderRearView(rear);
+        gl?.finish();
+        this.passStats.inset = { calls: i.calls, triangles: i.triangles, ms: gl ? performance.now() - t : 0 };
+      } else this.passStats.inset = null;
     });
   }
 
   private menuCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55 };
   private yetiRim: THREE.PointLight | null = null;
+  /** (round 8, D7-4) the last frame's passes; timed only when the debug harness asks */
+  private passStats: { main: PassStat; inset: PassStat | null } = { main: { calls: 0, triangles: 0, ms: 0 }, inset: null };
+  private timePasses = false;
   private rearCam = new THREE.PerspectiveCamera(48, 2.4, 0.2, 2500);
   private rearPose = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   private rearFrame: HTMLDivElement | null = null;
@@ -1072,7 +1098,11 @@ export class App {
       perf: () => {
         const s = [...this.perf.samples].sort((a, b) => a - b);
         const i = this.renderer.info;
-        return { fps: this.perf.fps, p50: s[Math.floor(s.length * 0.5)] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0, particles: this.world?.particles.aliveCount ?? 0, terrainPending: this.world?.terrain.pending ?? 0, caveSliceMaxMs: +(this.world?.caveSliceMaxMs ?? 0).toFixed(2), caveSlice: this.world ? { dressing: +this.world.caveSliceMax.dressing.toFixed(2), cave: +this.world.caveSliceMax.cave.toFixed(2) } : null };
+        return { fps: this.perf.fps, p50: s[Math.floor(s.length * 0.5)] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, calls: this.passStats.main.calls + (this.passStats.inset?.calls ?? 0), triangles: this.passStats.main.triangles + (this.passStats.inset?.triangles ?? 0), passes: { main: { ...this.passStats.main }, inset: this.passStats.inset ? { ...this.passStats.inset } : null }, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length ?? 0, particles: this.world?.particles.aliveCount ?? 0, terrainPending: this.world?.terrain.pending ?? 0, caveSliceMaxMs: +(this.world?.caveSliceMaxMs ?? 0).toFixed(2), caveSlice: this.world ? { dressing: +this.world.caveSliceMax.dressing.toFixed(2), cave: +this.world.caveSliceMax.cave.toFixed(2) } : null };
+      },
+      /** (round 8, D7-4) time each render pass to gl.finish() (measurement only: it stalls the pipeline) */
+      timePasses: (on: boolean) => {
+        this.timePasses = on;
       },
       startRun: (skipIntro = true) => this.startRun(skipIntro, false),
       toMenu: () => this.toMenu(),
