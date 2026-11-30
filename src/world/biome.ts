@@ -117,7 +117,12 @@ export interface BiomeTerrainLook {
    * falling away, where the geometry really falls. Presentation only. Absent = none.
    */
   /** (W-065/W-100) dark scoured rock on steep ground `past` m beyond the ridge rim, drop side only */
-  scouredFlank?: { rock: RGB; slope: [number, number]; past: [number, number]; streak: number };
+  /**
+   * `gully`: (round 9, gorge2) the lodged-snow gullies' pattern scale (across, down) per metre; default
+   * [0.06, 0.009] (long fall-line streaks, which read as a stretched texture on a 700 m face). `strata`:
+   * 0..1 of the geology's banding shown on the bare rock (layered rock rather than streaks), default 0.
+   */
+  scouredFlank?: { rock: RGB; slope: [number, number]; past: [number, number]; streak: number; gully?: [number, number]; strata?: number };
 }
 
 /** Distant skyline palette (look/ranges.ts). */
@@ -326,7 +331,11 @@ export interface BiomeTerrain {
      * opposite wall rises `height` m starting `at` m beyond the rim, over `width` m. Absent = the floor
      * runs out to the far ranges (bit-identical).
      */
-    opposite?: { at: number; height: number; width: number };
+    /**
+     * (round 8) the valley's opposite wall. (round 9, gorge2) `broken`: notched into separate summits
+     * every `every` m along the course, the notches `depth` × its height deep (0 = a continuous wall)
+     */
+    opposite?: { at: number; height: number; width: number; broken?: { every: number; depth: number } };
     /**
      * Optional (round 8): rock buttresses stand out of the face into the void every `every` m, `len` m long
      * and `width` m wide, their crests falling from the rim's height; couloirs between them. Absent = none.

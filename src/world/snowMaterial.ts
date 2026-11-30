@@ -405,9 +405,15 @@ ${
     // snow lodged in fall-line gullies. Round 5 keyed it to the camera's height instead, which darkened
     // the uphill crest wall in every gameplay view.
     float flank = smoothstep(${T.scouredFlank.slope[0].toFixed(3)}, ${T.scouredFlank.slope[1].toFixed(3)}, slope) * smoothstep(${T.scouredFlank.past[0].toFixed(1)}, ${T.scouredFlank.past[1].toFixed(1)}, vRim);
-    float gully = sf_fbm(vec2((wp.x + wp.z) * 0.06, wp.y * 0.009));
+    float gully = sf_fbm(vec2((wp.x + wp.z) * ${(T.scouredFlank.gully?.[0] ?? 0.06).toFixed(4)}, wp.y * ${(T.scouredFlank.gully?.[1] ?? 0.009).toFixed(4)}));
     float lodged = smoothstep(0.56, 0.68, gully) * ${T.scouredFlank.streak.toFixed(3)};
-    vec3 scour = ${v3(T.scouredFlank.rock)} * (0.78 + 0.44 * n1);
+    vec3 scour = ${v3(T.scouredFlank.rock)} * (0.78 + 0.44 * n1);${
+      T.scouredFlank.strata
+        ? `
+    // (round 9, gorge2) layered rock: the geology's bands, lighter and darker beds across the face
+    scour *= 1.0 + ${T.scouredFlank.strata.toFixed(3)} * (0.55 * sin(bandId * 2.7 + 0.8) + 0.45 * (bandF - 0.5) - 0.35 * tr);`
+        : ''
+    }
     rock = mix(rock, mix(scour, snow * 0.82, lodged), flank);
     sf_rock = max(sf_rock, flank);
   }`

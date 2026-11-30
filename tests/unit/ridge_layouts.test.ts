@@ -24,9 +24,9 @@ describe('round-8 ridge layouts', () => {
   const prod = buildMountain(course());
   const zs = Array.from({ length: 40 }, (_, i) => 300 + i * 65);
   it('lists production and two candidates', () => {
-    expect(RIDGE_LAYOUTS).toEqual(['production', 'trough', 'gorge']);
+    expect(RIDGE_LAYOUTS).toEqual(['production', 'trough', 'gorge', 'gorge2']);
   });
-  for (const id of ['trough', 'gorge'] as RidgeLayout[])
+  for (const id of ['trough', 'gorge', 'gorge2'] as RidgeLayout[])
     it(`${id}: same racing-line plan, rim ≥ 10 m past the piste edge, crowned corridor, a deep drop`, () => {
       try {
         applyRidgeLayout(id);

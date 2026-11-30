@@ -302,7 +302,14 @@ export class Mountain {
       const ranges = (R.farRanges ?? 1) * this.kRanges * smoothstep(rim + R.flank + 500, rim + R.flank + 3200, e) * (0.35 + (this.kRangeSoft > 0 ? this.softRange(x, z, s) : ridged(x / 900, z / 900, s + 11, 5)));
       // (round 8) a glacial valley: the opposite wall rising beyond the floor
       const O = R.opposite;
-      const opp = O ? O.height * smoothstep(rim + O.at, rim + O.at + O.width, e) : 0;
+      let opp = O ? O.height * smoothstep(rim + O.at, rim + O.at + O.width, e) : 0;
+      // (round 9, gorge2) a broken far side: separate summits with deep notches between them, so the
+      // valley reads as a valley opening onto distant ranges rather than a trench
+      if (O?.broken && opp > 0) {
+        const u = (((z / O.broken.every) % 1) + 1) % 1;
+        const notch = Math.pow(Math.sin(Math.PI * u), 2) * (0.55 + 0.45 * fbm(z / 340, 9.1, s + 61, 2));
+        opp *= 1 - O.broken.depth * notch;
+      }
       // (round 8) buttresses: along each spur's crest line the fall is held back (falling from the rim's
       // height toward its tip), so rock ribs stand out of the face with couloirs between them
       let spur = 0;

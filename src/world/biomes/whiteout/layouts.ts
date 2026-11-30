@@ -26,10 +26,12 @@
  */
 import { getBiome } from '../../biome';
 import { CLOUD_SEA } from './views/cloudSea';
+import { STORM_FOG } from './storm';
 import { RIM_SPIRES } from './views/ridgeRocks';
+import { RIM_ROPE, STORM_BEACONS } from './views/scenery';
 
-export type RidgeLayout = 'production' | 'trough' | 'gorge';
-export const RIDGE_LAYOUTS: readonly RidgeLayout[] = ['production', 'trough', 'gorge'];
+export type RidgeLayout = 'production' | 'trough' | 'gorge' | 'gorge2';
+export const RIDGE_LAYOUTS: readonly RidgeLayout[] = ['production', 'trough', 'gorge', 'gorge2'];
 
 type Look = { valleyShade: { tint: number[]; amount: number; below: number[]; dist: number[] }; scouredFlank: { rock: number[]; slope: number[]; past: number[]; streak: number } };
 
@@ -47,6 +49,32 @@ export function applyRidgeLayout(id: RidgeLayout): void {
     // a glacier, not water or fog: pale blue-white ice on the floor, dark rock on the faces
     Object.assign(look.valleyShade, { tint: [0.78, 0.86, 0.96], amount: 0.5, below: [120, 520], dist: [300, 1200] });
     Object.assign(look.scouredFlank, { rock: [0.1, 0.105, 0.12], streak: 0.35 });
+  } else if (id === 'gorge2') {
+    // (round 9, owner priority 4) the gorge, revised after the round-8 blind reads (6.5/10): the far side
+    // is lower (300 m, was 900), ~620 m out (450) and broken into separate summits, so the valley opens onto distant ranges
+    // instead of closing like a trench; a pale valley floor shows below; the near face keeps its
+    // buttresses, with layered rock in place of long streaks; no spires stand in front of it; storm
+    // beacons mark the rim from the safe side, and the rope (read as "debug") is gone
+    Object.assign(ridge, crest, {
+      // (iteration 4: at the closest approach the 25 m roll-over tilted the whole frame like a camera roll)
+      // a gentler roll that steepens only near the rim
+      roll: { drop: 16, shape: 2.6 },
+      depth: 700,
+      flank: 300,
+      spurs: { every: 300, len: 260, width: 70 },
+      opposite: { at: 620, height: 300, width: 420, broken: { every: 460, depth: 0.75 } },
+      farRanges: 0.9,
+    });
+    sea.hidden = true;
+    RIM_SPIRES.skip = 1;
+    STORM_BEACONS.on = true;
+    RIM_ROPE.on = false;
+    // (iteration 3: in clear spells the valley sat in Whiteout's fair-weather haze and fog banks — "white
+    // haze" again) the clear windows open the view further; storms are as thick as ever
+    Object.assign(STORM_FOG as unknown as Record<string, number>, { clear: 0.42, bank: 1.5 });
+    // (iteration 2: a pale floor 900 m out merged with the fog — "white haze"; darker, so it reads through it)
+    Object.assign(look.valleyShade, { tint: [0.3, 0.35, 0.43], amount: 0.82, below: [140, 620], dist: [260, 1300] });
+    Object.assign(look.scouredFlank, { rock: [0.12, 0.12, 0.135], streak: 0.25, gully: [0.028, 0.022], strata: 0.4 });
   } else {
     Object.assign(ridge, crest, { depth: 700, flank: 300, spurs: { every: 300, len: 260, width: 70 }, opposite: { at: 450, height: 900, width: 400 }, farRanges: 0.35 });
     sea.hidden = true;

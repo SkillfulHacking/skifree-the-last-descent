@@ -71,6 +71,8 @@ interface Chunk {
   towers: THREE.InstancedMesh | null;
   /** (round 7) the rope along the rim, or null */
   rope: THREE.Line | null;
+  /** (round 9) the storm beacons in this chunk, or null */
+  beacons: THREE.Group | null;
   /** (round 5) spindrift veils off the lip */
   veils: THREE.Mesh | null;
   group: THREE.Group;
@@ -97,6 +99,14 @@ export const LAMP_CALM = { value: 0 };
 export const RIM_SPINDRIFT_ON = false;
 /** (round 6, W-065) steady red rim lights: on every `every`-th wand, `height` m up, `size` m across */
 export const RIM_LAMPS = { on: true, every: 1, height: 3.5, size: 3.2, stormGrow: 1.2 };
+/**
+ * (round 9, owner priorities 3–4) storm beacons: tall masts set back from the rim on the safe side, every
+ * `every` m, with a lamp head that glows steadily brighter as a storm closes in (no flashing: Reduce
+ * Flashes). A world-space mark of where the edge runs that reads in a whiteout, alongside the wands.
+ * Off unless a layout turns it on (gorge2).
+ */
+export const STORM_BEACONS = { on: false, every: 140, back: 6, height: 5.5 };
+
 /** (round 7) the rope between the rim wands: drawn over the fog, red-orange */
 export const RIM_ROPE = { on: true, height: 1.0, color: 0xff6a3d, opacity: 0.8 };
 let lampTex: THREE.Texture | null = null;
@@ -125,6 +135,12 @@ export class WhiteoutScenery implements SceneryView {
   private wandMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: new THREE.Color(0.3, 0.22, 0.0), emissiveIntensity: 0.35 });
   private m: Mountain;
   private ropeMat: THREE.LineBasicMaterial;
+  // (round 9) storm beacons: a dark steel mast and an amber lamp head (emissive, brighter in a storm)
+  private beaconMastGeo = new THREE.CylinderGeometry(0.07, 0.1, STORM_BEACONS.height, 6);
+  private beaconHeadGeo = new THREE.BoxGeometry(0.55, 0.7, 0.55);
+  private beaconMastMat = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.6, metalness: 0.4 });
+  // (the head is drawn over the fog, like the rim lamps: in a whiteout it is what still shows)
+  private beaconHeadMat = new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.4, emissive: new THREE.Color(1.0, 0.62, 0.15), emissiveIntensity: 0.6, fog: false });
   private probeLampMat: THREE.PointsMaterial | null = null;
   private rimLampMat: THREE.PointsMaterial;
   private sky = new StormSky();
@@ -263,6 +279,37 @@ export class WhiteoutScenery implements SceneryView {
         group.add(rimLamps);
       }
     }
+    // (round 9) storm beacons along the rim, on the safe side
+    let beacons: THREE.Group | null = null;
+    const ridgeCfg = this.m.biome.terrain.ridge;
+    if (STORM_BEACONS.on && ridgeCfg) {
+      const spots: THREE.Vector3[] = [];
+      const z0 = Math.ceil((k * CHUNK) / STORM_BEACONS.every) * STORM_BEACONS.every;
+      for (let z = z0; z < (k + 1) * CHUNK; z += STORM_BEACONS.every) {
+        const rx = this.m.ridgeRimX(z);
+        if (Number.isNaN(rx)) continue;
+        const x = rx - ridgeCfg.dropSide * STORM_BEACONS.back;
+        spots.push(new THREE.Vector3(x, this.m.heightAt(x, z), z));
+      }
+      if (spots.length) {
+        beacons = new THREE.Group();
+        const mast = new THREE.InstancedMesh(this.beaconMastGeo, this.beaconMastMat, spots.length);
+        const head = new THREE.InstancedMesh(this.beaconHeadGeo, this.beaconHeadMat, spots.length);
+        spots.forEach((p, i) => {
+          M.makeTranslation(p.x, p.y + STORM_BEACONS.height / 2 - 0.3, p.z);
+          mast.setMatrixAt(i, M);
+          M.makeTranslation(p.x, p.y + STORM_BEACONS.height, p.z);
+          head.setMatrixAt(i, M);
+        });
+        mast.instanceMatrix.needsUpdate = true;
+        head.instanceMatrix.needsUpdate = true;
+        mast.computeBoundingSphere();
+        head.computeBoundingSphere();
+        mast.castShadow = true;
+        beacons.add(mast, head);
+        group.add(beacons);
+      }
+    }
     // (round 7, prototype F) tall rock needles rising out of the drop
     const towers = TOWER_SPIRES.on ? buildTowers(this.m, k * CHUNK, (k + 1) * CHUNK, 977) : null;
     if (towers) {
@@ -270,7 +317,7 @@ export class WhiteoutScenery implements SceneryView {
       group.add(towers);
     }
     this.group.add(group);
-    this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps, towers, rope });
+    this.chunks.set(k, { group, poles, lamps, lampMat, phase, geo, cornice, wands, veils, rimLamps, towers, rope, beacons });
   }
 
   /** (round 7, W-105: the first trail lamps linked their program at 0.29 km) one chunk's lamp material;
@@ -299,6 +346,7 @@ export class WhiteoutScenery implements SceneryView {
     ch.cornice?.geometry.dispose();
     ch.towers?.dispose();
     ch.rope?.geometry.dispose();
+    for (const b of ch.beacons?.children ?? []) (b as THREE.InstancedMesh).dispose();
     ch.veils?.geometry.dispose();
     ch.wands?.dispose();
     ch.rimLamps?.geometry.dispose();
@@ -330,6 +378,8 @@ export class WhiteoutScenery implements SceneryView {
     // (round 4, W-065) the rim wands' flags carry through the storm: in a whiteout they are what marks
     // the edge (the drop itself is hidden), so they glow brighter as it closes in, like the lamps
     this.wandMat.emissiveIntensity = 0.35 + 1.1 * s;
+    // (round 9) the beacons light up with the storm (steady)
+    this.beaconHeadMat.emissiveIntensity = 0.6 + 2.4 * s;
     // (round 6, W-065 storm: the C1 captures showed the rim lamps as specks in a storm) the drop's red
     // lights grow with the storm too; in clear weather they stay small and a little dimmer
     this.rimLampMat.size = RIM_LAMPS.size * (1 + RIM_LAMPS.stormGrow * s);
@@ -377,6 +427,10 @@ export class WhiteoutScenery implements SceneryView {
     this.wandMat.dispose();
     this.rimLampMat.dispose();
     this.ropeMat.dispose();
+    this.beaconMastGeo.dispose();
+    this.beaconHeadGeo.dispose();
+    this.beaconMastMat.dispose();
+    this.beaconHeadMat.dispose();
     this.probeLampMat?.dispose();
     for (const g of this.probeGeos) g.dispose();
     this.sky.dispose();
