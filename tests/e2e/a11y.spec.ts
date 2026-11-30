@@ -96,14 +96,17 @@ for (const ui of [1, 1.5]) {
       expect(q.top >= q.insetBottom - 1 || !ov(q.left, q.right, q.insetLeft, q.insetRight)).toBe(true);
       expect(q.bottom <= q.headY || !ov(q.left, q.right, q.x0, q.x1)).toBe(true);
     }
+    // (round 8, review E7-2) RUN. does not move or change size while it shows
     for (let i = 1; i < shown.length; i++) {
-      expect(shown[i]!.bottom - shown[i]!.top).toBeLessThanOrEqual(shown[i - 1]!.bottom - shown[i - 1]!.top + 1);
-      expect(Math.abs(shown[i]!.left - shown[i - 1]!.left)).toBeLessThan(40);
+      expect(Math.abs(shown[i]!.bottom - shown[i]!.top - (shown[0]!.bottom - shown[0]!.top))).toBeLessThanOrEqual(2);
+      expect(Math.abs(shown[i]!.left - shown[0]!.left)).toBeLessThanOrEqual(2);
+      expect(Math.abs(shown[i]!.top - shown[0]!.top)).toBeLessThanOrEqual(2);
     }
     // and on screen, readable (round 6, review E5-2: the glyphs themselves, not the line box)
     const r = shown[0]!;
     console.log(`UI ${ui}: inset bottom ${r.insetBottom.toFixed(0)}, RUN. ${r.left.toFixed(0)}–${r.right.toFixed(0)} × ${r.top.toFixed(0)}–${r.bottom.toFixed(0)}, skier x ${r.x0.toFixed(0)}–${r.x1.toFixed(0)}, helmet y ${r.headY.toFixed(0)}`);
-    for (const q of shown) expect(q.bottom - q.top).toBeGreaterThan(40);
+    // (round 8, E7-2) legible: the glyphs at least 60 px tall on this 720 p screen at either UI scale
+    for (const q of shown) expect(q.bottom - q.top).toBeGreaterThan(ui > 1 ? 60 : 40);
     expect(r.left).toBeGreaterThanOrEqual(0);
     expect(errors).toEqual([]);
   });

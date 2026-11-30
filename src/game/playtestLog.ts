@@ -16,6 +16,16 @@ export interface PlaytestSample {
   yetiDistance: number;
   crashes: number;
   course?: string;
+  /** (round 8, pilot) the stance 0..1 and the steering input −1..1 */
+  tuck?: number;
+  steer?: number;
+  /** (round 8, pilot) metres from the ridge rim (null without a ridge), the edge warning's level 0..1 and the storm's strength 0..1 */
+  rimDist?: number | null;
+  edge?: number;
+  storm?: number;
+  /** (round 8, pilot; written by the log) since the last sample: seconds turning hard, and of those with the full tuck */
+  turnS?: number;
+  tuckTurnS?: number;
 }
 
 export type PlaytestEntry =
@@ -78,11 +88,22 @@ export class PlaytestLog {
   tick(dt: number, sample: PlaytestSample | null) {
     this.t += dt;
     this.sinceSample += dt;
+    // (round 8, pilot) between samples: seconds spent turning hard (|steer| ≥ 0.5) and, of those, seconds
+    // with the full tuck held (≥ 0.6) — whether a player holds the tuck through turns
+    if (sample && sample.steer !== undefined && Math.abs(sample.steer) >= 0.5) {
+      this.turnS += dt;
+      if ((sample.tuck ?? 0) >= 0.6) this.tuckTurnS += dt;
+    }
     if (!sample || this.sinceSample < PLAYTEST_SAMPLE_S) return;
     this.sinceSample = 0;
     const r = (v: number, d = 1) => (Number.isFinite(v) ? +v.toFixed(d) : null);
-    this.push({ t: +this.t.toFixed(2), kind: 'sample', sample: { ...sample, z: r(sample.z) as number, speed: r(sample.speed) as number, yetiDistance: r(sample.yetiDistance) as number } });
+    const turns = sample.steer !== undefined ? { turnS: +this.turnS.toFixed(2), tuckTurnS: +this.tuckTurnS.toFixed(2) } : {};
+    this.turnS = 0;
+    this.tuckTurnS = 0;
+    this.push({ t: +this.t.toFixed(2), kind: 'sample', sample: { ...sample, ...turns, z: r(sample.z) as number, speed: r(sample.speed) as number, yetiDistance: r(sample.yetiDistance) as number } });
   }
+  private turnS = 0;
+  private tuckTurnS = 0;
 
   toJSON() {
     return { format: 'skifree-playtest-log/1', build: this.build, seconds: +this.t.toFixed(1), dropped: this.dropped, entries: this.entries };

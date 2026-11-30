@@ -91,3 +91,27 @@ describe('assisted demonstrations are marked (round 7, owner ruling 2)', () => {
     expect(plain.toJSON().entries[0]).toMatchObject({ assisted: false });
   });
 });
+
+describe('(round 8, pilot) stance fields', () => {
+  it('records the stance, rim distance, edge level and storm, and seconds of tucked turning per sample', () => {
+    const log = new PlaytestLog();
+    log.runStarted('A', {});
+    const base = { phase: 'chase', z: 1, speed: 15, yetiDistance: 60, crashes: 0, rimDist: 31.2, edge: 0, storm: 0.4 };
+    // first tick samples at once; then 1 s of hard turning, the first half tucked
+    log.tick(1 / 60, { ...base, tuck: 0, steer: 0 });
+    for (let i = 0; i < 60; i++) log.tick(1 / 60, { ...base, tuck: i < 30 ? 1 : 0, steer: 1 });
+    const samples = log.entries.filter((e) => e.kind === 'sample').map((e) => (e as unknown as { sample: Record<string, unknown> }).sample);
+    expect(samples.length).toBe(2);
+    expect(samples[0]).toMatchObject({ rimDist: 31.2, edge: 0, storm: 0.4, turnS: 0, tuckTurnS: 0 });
+    expect(samples[1]!.turnS as number).toBeCloseTo(1, 1);
+    expect(samples[1]!.tuckTurnS as number).toBeCloseTo(0.5, 1);
+  });
+  it('the fields are gameplay only (no free text)', () => {
+    const log = new PlaytestLog();
+    log.runStarted('A', {});
+    log.tick(1, { phase: 'chase', z: 1, speed: 1, yetiDistance: 1, crashes: 0, tuck: 1, steer: -1, rimDist: null, edge: 0.5, storm: 1 });
+    const s = (log.entries[1] as unknown as { sample: Record<string, unknown> }).sample;
+    for (const v of Object.values(s)) expect(['number', 'string', 'object']).toContain(typeof v);
+    expect(Object.keys(s).sort()).toEqual(['crashes', 'edge', 'phase', 'rimDist', 'speed', 'steer', 'storm', 'tuck', 'tuckTurnS', 'turnS', 'yetiDistance', 'z']);
+  });
+});

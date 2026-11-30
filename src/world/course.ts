@@ -291,12 +291,29 @@ export class Mountain {
       const ts = (t * t) / (t + 0.02);
       const fall = R.depth * (1 - Math.pow(1 - Math.min(1, ts), 1.8));
       // (W-065) with rollDown the bank falls to the rim instead of rising over a lip
-      const lip = R.rollDown !== undefined ? -R.rollDown * smoothstep(0, rim, e) : R.lip * smoothstep(0, rim, e) * (1 - smoothstep(rim, rim + 30, e));
+      const lip = R.roll
+        ? -R.roll.drop * Math.pow(clamp(e / rim, 0, 1), R.roll.shape)
+        : R.rollDown !== undefined
+          ? -R.rollDown * smoothstep(0, rim, e)
+          : R.lip * smoothstep(0, rim, e) * (1 - smoothstep(rim, rim + 30, e));
       // ribs and couloirs down the flank (elongated across the course = down the fall line), strongest mid-flank
       const steep = 4 * t * (1 - t);
       const rib = (ridged(x / 130, z / 62, s + 41, 2) - 0.5) * 36 * steep;
       const ranges = (R.farRanges ?? 1) * this.kRanges * smoothstep(rim + R.flank + 500, rim + R.flank + 3200, e) * (0.35 + (this.kRangeSoft > 0 ? this.softRange(x, z, s) : ridged(x / 900, z / 900, s + 11, 5)));
-      return lip - fall + rib + 0.35 * rough * smoothstep(rim, rim + 60, e) + ranges;
+      // (round 8) a glacial valley: the opposite wall rising beyond the floor
+      const O = R.opposite;
+      const opp = O ? O.height * smoothstep(rim + O.at, rim + O.at + O.width, e) : 0;
+      // (round 8) buttresses: along each spur's crest line the fall is held back (falling from the rim's
+      // height toward its tip), so rock ribs stand out of the face with couloirs between them
+      let spur = 0;
+      const SP = R.spurs;
+      if (SP && e > rim) {
+        const u = ((((z / SP.every) % 1) + 1) % 1) * SP.every - SP.every / 2;
+        const across = 1 - smoothstep(SP.width * 0.25, SP.width * 0.5, Math.abs(u));
+        const along = 1 - smoothstep(0, SP.len, e - rim);
+        spur = fall * across * Math.sqrt(along) * 0.92;
+      }
+      return lip - fall + spur + rib + 0.35 * rough * smoothstep(rim, rim + 60, e) + ranges + opp;
     }
     // the crest varies along the course (higher buttresses, low saddles where the storms pour over)
     const ch = R.crest * (0.45 + 0.55 * (0.5 + 0.5 * fbm(z / 620, 3.7, s + 43, 2)));
@@ -321,6 +338,13 @@ export class Mountain {
    */
   rimAt(z: number): number {
     const R = this.kRidge!;
+    const T = R.teeth;
+    if (T) {
+      // (round 8) a sawtooth: recede steadily, return over the rest of the tooth
+      const u = ((((z / T.every) % 1) + 1) % 1) * T.every;
+      const k = u < T.len ? smoothstep(0, T.len, u) * 0.15 + (u / T.len) * 0.85 : 1 - smoothstep(T.len, T.every, u);
+      return R.rim + T.recede * k;
+    }
     const B = R.bays;
     if (!B) return R.rim;
     const u = ((((z / B.every) % 1) + 1) % 1) * B.every;
@@ -362,7 +386,15 @@ export class Mountain {
     // so there is no slope break at the edge: round 3 held the cross-section flat from the edge, a
     // convex crease that launched a skier coming back onto the piste (Review B3-1).
     const RR = this.kRidge;
-    if (RR?.rollDown !== undefined && ad > w && Math.sign(d) === RR.dropSide) cross = 0.0016 * w * w + 0.0032 * w * EDGE_EASE * (1 - Math.exp(-(ad - w) / EDGE_EASE));
+    // (round 8, owner item 2) a crowned crest: on the drop side (both sides with `crown.both`) the snow
+    // falls away from the centre, `crown.drop` m lower at the piste edge than the trough profile, instead
+    // of rising to the edge — the corridor is a ridge top, and the gameplay camera sees past its own edge
+    const CR = RR?.crown;
+    const crownSide = CR && (CR.both || Math.sign(d) === RR!.dropSide);
+    const kq = crownSide ? 0.0016 - CR!.drop / (w * w) : 0.0016;
+    if (crownSide && ad <= w) cross = kq * d * d;
+    if (RR?.rollDown !== undefined && ad > w && Math.sign(d) === RR.dropSide) cross = kq * w * w + 2 * kq * w * EDGE_EASE * (1 - Math.exp(-(ad - w) / EDGE_EASE));
+    else if (crownSide && ad > w) cross = kq * w * w + 2 * kq * w * EDGE_EASE * (1 - Math.exp(-(ad - w) / EDGE_EASE));
     const seaCave = this.coast && d < 0 ? this.seaCaveK(z) : 0;
     h += this.coast && d < 0 ? cross * (SEA_CROSS + (1 - SEA_CROSS) * seaCave) : cross;
     // each side of the valley has its own character: banks set back further or closer, steeper or gentler

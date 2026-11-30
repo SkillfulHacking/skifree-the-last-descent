@@ -2,6 +2,7 @@
  * Application shell: renderer, loading, menus, settings, run lifecycle, perf overlay, debug harness.
  */
 import { applyWhiteoutProto } from '../world/biomes/whiteout/protos';
+import { applyRidgeLayout, RIDGE_LAYOUTS, type RidgeLayout } from '../world/biomes/whiteout/layouts';
 import { PlaytestLog } from './playtestLog';
 import { A11Y } from '../core/a11y';
 import * as THREE from 'three';
@@ -205,6 +206,9 @@ export class App {
     // (round 6, art prototypes) ?debug&proto=A|B|C: a Whiteout art-direction prototype (debug harness only)
     const proto = this.debugHarness ? new URLSearchParams(location.search).get('proto') : null;
     if (proto && /^[A-G]$/.test(proto)) applyWhiteoutProto(proto as 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G');
+    // (round 8, owner item 2) ?debug&layout=cirque|arete: a candidate ridge composition (debug harness only)
+    const layout = this.debugHarness ? new URLSearchParams(location.search).get('layout') : null;
+    if (layout && (RIDGE_LAYOUTS as readonly string[]).includes(layout)) applyRidgeLayout(layout as RidgeLayout);
     await this.buildWorld(this.settings.quality, this.currentCourse());
     this.loop();
     if (new URLSearchParams(location.search).has('debug')) this.installDebug();
@@ -863,7 +867,7 @@ export class App {
       this.errorStreak = 0;
       if (this.playtest) {
         const d = this.mode === 'playing' ? this.session?.debugState() : null;
-        this.playtest.tick(dt, d ? { phase: d.phase, z: d.z, speed: d.speed, yetiDistance: d.yetiDistance, crashes: d.crashes } : null);
+        this.playtest.tick(dt, d ? { phase: d.phase, z: d.z, speed: d.speed, yetiDistance: d.yetiDistance, crashes: d.crashes, ...this.session!.playtestFields() } : null);
       }
     } catch (err) {
       this.errorStreak++;
