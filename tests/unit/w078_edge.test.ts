@@ -37,7 +37,8 @@ describe('W-078 drop-side piste edge', () => {
     expect(max).toBeLessThan(0.15);
   });
 
-  it('a skier who strays past the drop edge and steers back stays on his skis (edge probe, Review B3-1)', () => {
+  // (round 8: ~85 s on a loaded machine, over the 60 s default) an explicit timeout
+  it('a skier who strays past the drop edge and steers back stays on his skis (edge probe, Review B3-1)', { timeout: 300_000 }, () => {
     let cases = 0, crashed = 0, airborneNearEdge = 0;
     for (const c of courses()) {
       const m = buildMountain(c);
