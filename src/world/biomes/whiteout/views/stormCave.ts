@@ -306,6 +306,51 @@ export function browTriangles(rock: THREE.Mesh, lip: THREE.Vector3, along: THREE
 }
 
 /**
+ * (round 7, review D6-3: the storm-cave dressing's brow scan was the largest single slice, 17 ms on the
+ * first cave of a run) the same scan in pieces of `BROW_SCAN_CHUNK` triangles, yielding between them;
+ * the result is identical to browTriangles.
+ */
+export const BROW_SCAN_CHUNK = 6000;
+export function* browTrianglesSteps(rock: THREE.Mesh, lip: THREE.Vector3, along: THREE.Vector3, out: THREE.Vector3, y: number, halfLen: number): Generator<void, Float32Array, void> {
+  const g = rock.geometry;
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const idx = g.getIndex();
+  const e = rock.matrixWorld.elements;
+  const nv = pos.count;
+  const W = new Float32Array(nv * 3);
+  const A = new Float32Array(nv);
+  const O = new Float32Array(nv);
+  for (let i = 0; i < nv; i++) {
+    if (i > 0 && i % (BROW_SCAN_CHUNK * 2) === 0) yield;
+    const x = pos.getX(i), yy = pos.getY(i), z = pos.getZ(i);
+    const wx = e[0]! * x + e[4]! * yy + e[8]! * z + e[12]!;
+    const wy = e[1]! * x + e[5]! * yy + e[9]! * z + e[13]!;
+    const wz = e[2]! * x + e[6]! * yy + e[10]! * z + e[14]!;
+    W[i * 3] = wx;
+    W[i * 3 + 1] = wy;
+    W[i * 3 + 2] = wz;
+    const dx = wx - lip.x, dy = wy - lip.y, dz = wz - lip.z;
+    A[i] = dx * along.x + dy * along.y + dz * along.z;
+    O[i] = dx * out.x + dy * out.y + dz * out.z;
+  }
+  yield;
+  const n = idx ? idx.count / 3 : nv / 3;
+  const res: number[] = [];
+  for (let t = 0; t < n; t++) {
+    if (t > 0 && t % BROW_SCAN_CHUNK === 0) yield;
+    const i0 = idx ? idx.getX(t * 3) : t * 3;
+    const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+    if (Math.max(A[i0]!, A[i1]!, A[i2]!) < -halfLen || Math.min(A[i0]!, A[i1]!, A[i2]!) > halfLen) continue;
+    if (Math.max(O[i0]!, O[i1]!, O[i2]!) < -10 || Math.min(O[i0]!, O[i1]!, O[i2]!) > 10) continue;
+    const y0 = W[i0 * 3 + 1]!, y1 = W[i1 * 3 + 1]!, y2 = W[i2 * 3 + 1]!;
+    if (Math.max(y0, y1, y2) < y - 1.5 || Math.min(y0, y1, y2) > y + 1.5) continue;
+    for (const k of [i0, i1, i2]) res.push(W[k * 3]!, W[k * 3 + 1]!, W[k * 3 + 2]!);
+  }
+  return new Float32Array(res);
+}
+
+/**
  * The cornice's root points: column i at `a = (i/nu − 0.5)·len` along the brow. A column whose ray
  * misses takes its own position along the brow at the depth of the nearest hit column (before or
  * after it); with no hit at all, the lip line itself.
@@ -401,7 +446,7 @@ function* buildStormArchitecture(lip: THREE.Vector3, mouth: THREE.Vector3, out: 
   // once, then each column's ray is tested against those few only
   rock?.updateWorldMatrix(true, false);
   const rayY = mouth.y + 0.58 * (lip.y - mouth.y);
-  const tris = rock ? browTriangles(rock, lip, along, out, rayY, C.len / 2 + 1) : new Float32Array(0);
+  const tris = rock ? yield* browTrianglesSteps(rock, lip, along, out, rayY, C.len / 2 + 1) : new Float32Array(0);
   yield;
   const rootAt = (a: number): THREE.Vector3 | null => {
     if (!rock) return lip.clone().addScaledVector(along, a);

@@ -28,22 +28,27 @@ p.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300
 await p.addInitScript((a) => {
   if (!sessionStorage.getItem('pf')) {
     sessionStorage.setItem('pf', '1');
-    localStorage.setItem('skifree-tld.settings.v1', JSON.stringify({ quality: a.q, biome: a.biome, course: 'classic', courseLength: 'endless', difficulty: 'relaxed', showTutorial: false }));
+    // (round 7) SETTINGS (JSON) merges extra settings, e.g. {"rearView":false} for the Low inset comparison
+    localStorage.setItem('skifree-tld.settings.v1', JSON.stringify({ quality: a.q, biome: a.biome, course: 'classic', courseLength: 'endless', difficulty: 'relaxed', showTutorial: false, ...a.extra }));
   }
-}, { biome, q: QUALITY });
+}, { biome, q: QUALITY, extra: process.env.SETTINGS ? JSON.parse(process.env.SETTINGS) : {} });
+// (round 7, review D6-1: the cave cinematics were skipped, so their programs were never counted) CINE=1
+// plays every cave cinematic through, rendering every 15th of its frames
+const CINE = process.env.CINE === '1';
 await p.goto(base + '/?debug');
 await p.waitForFunction(() => window.__ready === true, null, { timeout: 900_000, polling: 1000 });
 await p.evaluate(() => window.__skifree.startRun(true));
 await p.waitForTimeout(1500);
 const t0 = Date.now();
 const res = await p.evaluate(
-  async ([KM, RE]) => {
+  async ([KM, RE, CINE]) => {
     const s = window.__skifree;
     s.hud?.(false);
     s.autopilot('skilled');
     const step = [];
     const render = [];
     let restarts = 0;
+    let cinematics = 0;
     let lastZ = 0;
     let i = 0;
     const z = () => s.state().session.z ?? 0;
@@ -71,7 +76,7 @@ const res = await p.evaluate(
       for (const p of s.renderer.info.programs ?? []) {
         if (seenIds.has(p.id)) continue;
         seenIds.add(p.id);
-        links.push({ km: +(z() / 1000).toFixed(2), name: p.name || String(p.cacheKey).slice(0, 48).replace(/\s+/g, ' '), relink: seenKeys.has(p.cacheKey) });
+        links.push({ km: +(z() / 1000).toFixed(2), name: p.name || String(p.cacheKey).slice(0, 48).replace(/\s+/g, ' '), relink: seenKeys.has(p.cacheKey), key: String(p.cacheKey).slice(0, 400) });
         seenKeys.add(p.cacheKey);
       }
     };
@@ -83,7 +88,21 @@ const res = await p.evaluate(
         nextKm++;
       }
       const st = s.state().session;
-      if (st.phase === 'caveCinematic') s.skipCave();
+      if (st.phase === 'caveCinematic') {
+        if (!CINE) s.skipCave();
+        else {
+          let k = 0;
+          while (s.state().session.phase === 'caveCinematic' && k < 60 * 40) {
+            s.frames(1, 1 / 60);
+            if (++k % 15 === 0) {
+              await new Promise((r) => requestAnimationFrame(() => r()));
+              watchPrograms();
+            }
+          }
+          cinematics++;
+          continue;
+        }
+      }
       if (st.outcome && st.outcome !== 'none') {
         // caught or crashed out: carry on from where the run ended (the stream is what is measured)
         restarts++;
@@ -107,9 +126,9 @@ const res = await p.evaluate(
     }
     sample();
     watchPrograms();
-    return { step, render, restarts, z: lastZ, heapMB: s.heap?.() ? s.heap() / 1048576 : null, perf: s.perf(), perKm, programs0, links };
+    return { cinematics, step, render, restarts, z: lastZ, heapMB: s.heap?.() ? s.heap() / 1048576 : null, perf: s.perf(), perKm, programs0, links };
   },
-  [KM, RENDER_EVERY],
+  [KM, RENDER_EVERY, CINE],
 );
 const st = [...res.step].sort((a, c) => a - c);
 const q = (f) => +st[Math.min(st.length - 1, Math.floor(f * st.length))].toFixed(2);
@@ -125,6 +144,8 @@ const summary = {
   over16: st.filter((x) => x > 16).length,
   over33: st.filter((x) => x > 33).length,
   restarts: res.restarts,
+  cinematicsPlayed: res.cinematics,
+  settingsExtra: process.env.SETTINGS ?? null,
   softwareRenderMs: { n: res.render.length, median: res.render.length ? +res.render.sort((a, c) => a - c)[Math.floor(res.render.length / 2)].toFixed(0) : null },
   heapMB: res.heapMB && +res.heapMB.toFixed(1),
   renderer: res.perf,

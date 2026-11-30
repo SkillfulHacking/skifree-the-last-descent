@@ -2,12 +2,14 @@
  * Storm sound (Whiteout Ridge), synthesized: cues for the blizzard cells and the wind drifts.
  *  - 'blizzard-build': a rising, widening roar of wind from upwind (the cell coming in);
  *  - 'blizzard-roar': the cell arriving — a deep, buffeting roar with a hiss of driven snow;
- *  - 'drift-plough': skis ploughing into deep drifted snow (a soft, muffled whump).
+ *  - 'drift-plough': skis ploughing into deep drifted snow (a soft, muffled whump);
+ *  - 'edge-updraft' (round 7): the hollow rush of wind coming up the flank, from the drop side — the edge
+ *    is close (positional: placed at the rim).
  */
 import type { Dest, Vec3Like } from './graph';
 import { Voice, envAD, envPoints, expPoints } from './graph';
 
-export const STORM_CUES = ['blizzard-build', 'blizzard-roar', 'drift-plough'] as const;
+export const STORM_CUES = ['blizzard-build', 'blizzard-roar', 'drift-plough', 'edge-updraft'] as const;
 
 export function isStormCue(id: string): boolean {
   return (STORM_CUES as readonly string[]).includes(id);
@@ -39,6 +41,18 @@ export function stormCue(d: Dest, t: number, id: string, pos: Vec3Like | null): 
     const hg = v.gain(0);
     envPoints(hg.gain, t, [[0, 0], [dur * 0.8, build ? 0.06 : 0.12], [dur, 0]]);
     hs.connect(v.filter('highpass', 4200, 0.7)).connect(hg).connect(sp);
+    v.play(t, t + dur + 0.05);
+    return dur;
+  }
+  if (id === 'edge-updraft') {
+    // a hollow, rising rush (band-passed noise sweeping up), distinct from the blizzard's roar
+    const dur = 1.1;
+    const n = v.noise('brown');
+    const bp = v.filter('bandpass', 300, 2.2);
+    const g = v.gain(0);
+    expPoints(bp.frequency, t, [[0, 260], [dur * 0.6, 900], [dur, 700]]);
+    envPoints(g.gain, t, [[0, 0], [dur * 0.45, 0.42], [dur, 0]]);
+    n.connect(bp).connect(g).connect(sp);
     v.play(t, t + dur + 0.05);
     return dur;
   }

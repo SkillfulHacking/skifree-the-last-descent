@@ -58,7 +58,7 @@
 > - **B. Voice recording** while you think aloud.
 > - **C. A game log:** an automatic record of in-game events such as your speed, crashes, the distance to the pursuer and your game settings. It contains no name and nothing you type.
 >
-> Anything recorded is kept privately by the project owner, used only to improve the game, and **deleted within 90 days**. You can withdraw at any time, during the session or afterwards, by contacting the owner with your participant number. We will then delete your records and leave you out of any summary not yet published.
+> Anything recorded is kept privately by the project owner (and, if the owner asks for help, one named analyst who sees the same private records), used only to improve the game, and **deleted no later than 90 days after the last session of this study**. You can withdraw at any time, during the session or afterwards, by contacting the owner with your participant number. We will then delete your records and leave you out of any summary not yet published.
 
 - **Recording the answers.** Record **separate** yes/no answers for A, B and C. Never record anything that was declined.
 - **Where the record goes.** The consent record, including the participant's name and contact details if needed for withdrawal, goes **only** into the private store (`PRIVACY.md`). It is never written on the session sheet.
@@ -77,7 +77,7 @@ Every task is optional. Record skipped tasks as "skipped", which is not a failur
 | # | Task (what you say) | When | What to observe (do not say these aloud) |
 |---|---|---|---|
 | T1 | "Please start a Whiteout Ridge course on Normal." | Start | Finding the location, difficulty and start; time to first run; whether they find the controls |
-| T2 | (Nothing during the run.) **After the first run:** "Tell me about the run. Was there anything about the conditions or the course you noticed?" Follow-up: "Did anything warn you before it happened?" | After run 1 | Did they notice weather changes, and through what: sky, sound, HUD, captions? Did they anticipate any, or only react? **Do not mention weather, storms or wind first.** |
+| T2 | (Nothing during the run.) **After the first run:** "Tell me about the run." Follow-up, only if needed: "Was there anything you noticed along the way?" then "Did anything change during the run? How did you find out?" | After run 1 | Did they notice weather changes, and through what: sky, sound, HUD, captions? Did they anticipate any, or only react? **Do not mention weather, storms or wind first.** |
 | T3 | (Nothing before.) When the participant meets a barrier row with gaps and gets past it or not: after the run, "What happened at the snow barriers?" Only ask if they reached one. | After a run | Did they see the gaps or flags, choose a gap on purpose, understand a miss? |
 | T4 | Play through the cave and the start of the chase. No prompt. | Run | Was the cinematic understood? Do they know when control returns? Do they see the pursuer in the rear view? Was the camera confusing? |
 | T5 | Recovery. Usually it happens naturally. If no mistake has happened after two runs, say once: "Try taking one turn wider than you need to." | Run | After a mistake, do they understand the pursuer is closer? Do they believe they can recover, and do they? |
@@ -101,12 +101,12 @@ Read each item as written. The participant answers on a 1–7 scale whose two en
 
 | # | Item | 1 = … | 7 = … | Measures |
 |---|---|---|---|---|
-| Q1 | When the pursuer caught you or came close, how did that feel? | completely unfair | completely fair | fairness |
-| Q2 | How much did things outside your control decide the outcome? | not at all | entirely | frustration |
+| Q1 | When the pursuer caught you or came close, how did that feel? | completely unfair | completely fair | fairness (skip if never caught or close) |
+| Q2 | How much did things outside your control decide the outcome? | not at all | entirely | perceived control |
 | Q3 | How well could you anticipate changes in the conditions? | not at all | very well | weather comprehension |
 | Q4 | How clear was it where you could safely ski and where you could not? | very unclear | very clear | hazard readability (including any drop) |
 | Q5 | How well did the camera let you see what you needed? | very poorly | very well | camera clarity |
-| Q6 | How did the pressure from the pursuer vary over a run? | none at all | constant | pursuit tension |
+| Q6 | How much did the pressure from the pursuer change over a run? | stayed the same | changed a great deal | pursuit tension |
 | Q7 | After a mistake, how possible did it feel to recover? | impossible | always possible | recovery |
 | Q8 | How would you describe the difference between Normal and Hard? (open answer first, then) How clearly did you understand it? | not at all | completely | difficulty honesty (skip if Hard not played) |
 | Q9 | How did the ending land for you? (skip if not seen; note if assisted) | very poorly | very well | cinematic |

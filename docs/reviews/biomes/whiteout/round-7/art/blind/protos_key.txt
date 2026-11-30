@@ -1,0 +1,5 @@
+P = D
+Q = E
+R = F
+S = base
+ref_A1 = Alpine (round-6 strip alpine_14), ref_F1 = Fjord (round-6 strip fjord_14)

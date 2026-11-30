@@ -253,3 +253,8 @@ kbd {
 
 /* round 6: the consented playtest log is visibly on (docs/playtest/WHITEOUT_PLAYTEST.md) */
 .playtest-tag { position: fixed; left: 8px; bottom: 6px; z-index: 50; pointer-events: none; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: 0.04em; color: #fff; background: rgba(160, 30, 30, 0.75); padding: 3px 7px; border-radius: 4px; }
+
+/* (round 7, owner priority 2) the ridge edge side marker: steady, high contrast, at the screen edge */
+.hud-edge { position: absolute; top: 46%; opacity: 0; font-size: calc(22px * var(--ui-scale, 1)); font-weight: 800; letter-spacing: 0.06em; color: #ff5a3c; text-shadow: 0 0 3px #000, 0 2px 10px rgba(0, 0, 0, 0.8); pointer-events: none; transition: opacity 0.25s linear; }
+.hud-edge.left { left: 2.5%; }
+.hud-edge.right { right: 2.5%; }

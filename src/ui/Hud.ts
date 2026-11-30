@@ -54,6 +54,7 @@ export class Hud {
   private yetiWrap: HTMLDivElement;
   private yetiBar: HTMLDivElement;
   private yetiLabel: HTMLDivElement;
+  private edge: HTMLDivElement;
   private prompt: HTMLDivElement;
   private trick: HTMLDivElement;
   private air: HTMLDivElement;
@@ -108,6 +109,9 @@ export class Hud {
 
     this.weatherPill = el('div', 'hud-weather hidden', this.root);
     this.air = el('div', 'hud-air', this.root);
+    // (round 7, owner priority 2) the ridge edge's side marker: steady chevrons at the screen edge on the drop side
+    this.edge = el('div', 'hud-edge', this.root);
+    this.edge.setAttribute('aria-hidden', 'true');
     this.trick = el('div', 'hud-trick', this.root);
     this.prompt = el('div', 'hud-prompt', this.root);
     this.center = el('div', 'hud-center', this.root);
@@ -206,12 +210,49 @@ export class Hud {
    * under the inset; if it would reach the helmet it shrinks, and if it would then be too small to read
    * it moves to the left half of the screen, beside the skier, at its full size.
    */
+  /**
+   * (round 7, owner priority 2) the ridge edge is close: chevrons pointing at it on `side` (-1 left, 1 right),
+   * opacity = `level` (0 hides it). Steady: no pulse, so Reduce Flashes needs nothing special.
+   */
+  setEdge(level: number, side: -1 | 1) {
+    const l = Math.max(0, Math.min(1, level));
+    this.edge.style.opacity = l.toFixed(2);
+    this.edge.classList.toggle('left', side < 0);
+    this.edge.classList.toggle('right', side > 0);
+    this.edge.textContent = side < 0 ? '‹‹ EDGE' : 'EDGE ››';
+  }
+
+  /**
+   * (round 7, review E6-3: at UI 150 % the caption box grew up over the skier's legs) keep the caption off
+   * the skier as the camera projects him: below his skis if it fits above the screen's bottom HUD band,
+   * otherwise above his helmet. Called each frame of play with the projected helmet and skis (px).
+   */
+  placeCaption(headY: number, feetY: number) {
+    const el = this.cap;
+    const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+    const h = el.getBoundingClientRect().height || 40 * scale; // zoomed (screen) px
+    el.style.top = `${captionTop(headY, feetY, h, innerHeight, scale)}px`;
+    el.style.bottom = 'auto';
+  }
+  /** back to the stylesheet's place (menus, cinematics) */
+  resetCaptionPlace() {
+    this.cap.style.removeProperty('top');
+    this.cap.style.removeProperty('bottom');
+  }
+
+  /** (round 7, E6-1) the RUN. fit's decision for this showing: made on its first frame, then held */
+  private runFit: { mode: 'top' | 'beside'; size: number } | null = null;
+  /** a new RUN. showing: the next fitRun decides afresh */
+  resetRunFit() {
+    this.runFit = null;
+  }
+
   fitRun(headY: number) {
     const el = this.center;
-    if (!el.classList.contains('run')) return;
-    el.style.removeProperty('font-size');
-    el.style.removeProperty('top');
-    el.style.removeProperty('right');
+    if (!el.classList.contains('run')) {
+      this.runFit = null;
+      return;
+    }
     const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
     // (round 6, W-103) the inset's box from the same layout App gives it (borders 2 px): on the hand-off's
     // first frame the DOM element still has its pre-chase box. The space is kept whether or not the
@@ -219,21 +260,33 @@ export class Hud {
     const r = rearInsetRect(innerWidth, scale);
     const ib = r.top + r.h + 4;
     const top = Math.max(ib + 8, innerHeight * 0.12);
-    const natural = el.getBoundingClientRect().height; // line-height 1: the glyph box, zoomed
     const room = headY - 14 - top;
-    el.style.top = `${top / scale}px`;
-    if (natural <= room) return;
-    const fs = Number.parseFloat(getComputedStyle(el).fontSize) || 96;
-    const fit = fs * (room / natural);
-    if (fit * scale >= 44) {
-      // (the stylesheet's RUN. size is !important: the fitted size must be too)
-      el.style.setProperty('font-size', `${fit}px`, 'important');
+    if (!this.runFit) {
+      el.style.removeProperty('font-size');
+      el.style.removeProperty('right');
+      el.style.top = `${top / scale}px`;
+      const natural = el.getBoundingClientRect().height; // line-height 1: the glyph box, zoomed
+      const fs = Number.parseFloat(getComputedStyle(el).fontSize) || 96;
+      const fit = natural > room ? fs * (room / natural) : fs;
+      // (round 7, review E6-1: round 6 shrank RUN. for 0.9 s, then jumped 240 px sideways at full size)
+      // the place is chosen once, on the first frame, with a 30 % margin for the camera settling; after
+      // that the size only ever shrinks (never grows back, never jumps)
+      this.runFit = fit * scale >= 44 * 1.3 ? { mode: 'top', size: Math.min(fs, fit * 0.92) } : { mode: 'beside', size: fs };
+      this.runNatural = natural / fs;
+    }
+    if (this.runFit.mode === 'beside') {
+      el.style.right = '50%';
+      el.style.top = `${Math.max(top, innerHeight * 0.3) / scale}px`;
       return;
     }
-    // too little room above the skier: beside him instead, at full size
-    el.style.right = '50%';
-    el.style.top = `${Math.max(top, innerHeight * 0.3) / scale}px`;
+    el.style.top = `${top / scale}px`;
+    const need = room / Math.max(1e-3, this.runNatural);
+    this.runFit.size = Math.max(44 / scale, Math.min(this.runFit.size, need));
+    // (the stylesheet's RUN. size is !important: the fitted size must be too)
+    el.style.setProperty('font-size', `${this.runFit.size}px`, 'important');
   }
+  private runNatural = 1;
+
 
   clearTitle() {
     this.centerTimer = 0;
@@ -468,4 +521,19 @@ export class Hud {
     this.trick.classList.remove('pop');
     this.danger.style.opacity = '0';
   }
+}
+
+/**
+ * (round 7; focused review E7-1: the HUD sits inside CSS `zoom: --ui-scale`, so a top written in screen
+ * px landed `scale ×` lower — off the screen at UI 150 % and on 1440p/4K defaults) where the caption box
+ * goes, in the HUD's own (unzoomed) px. Inputs are screen px: the skier's projected helmet and skis, the
+ * caption's zoomed height, the viewport height. Below the skis if the box fits above the bottom HUD band,
+ * otherwise above the helmet; always inside the viewport.
+ */
+export function captionTop(headY: number, feetY: number, h: number, viewH: number, scale: number): number {
+  const floor = viewH - Math.max(56, viewH * 0.08);
+  const below = feetY + 14;
+  const screenTop = below + h <= floor ? below : headY - 14 - h;
+  const clamped = Math.min(Math.max(8, screenTop), Math.max(8, viewH - 8 - h));
+  return clamped / scale;
 }

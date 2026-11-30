@@ -4,7 +4,7 @@
 
 ## Sessions
 - **Number of participants:** _ (adults 18+, recruited by the owner)
-- **Dates:** _
+- **When:** _ (month and year only: exact session dates with so few participants could identify someone)
 - **Builds:** `gitHead` _ / `srcHash` _ (list each, if more than one)
 - **Mix:**
   - by self-described experience: rarely _ / casually _ / regularly _;
@@ -43,6 +43,8 @@ Split by experience or input **only** for groups of 3 or more.
 ### Chase outcomes beside the simulator
 | Difficulty | Observed runs | Caught | Escaped | Simulator prediction | Agreement |
 |---|---|---|---|---|---|
+
+> Report T2 and Q3 separately for participants who turned on Reduce Weather effects: the weather is deliberately weaker for them.
 
 ## Interpretation (the analyst's reading, kept separate)
 - _

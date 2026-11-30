@@ -5,6 +5,7 @@ import { applyWhiteoutProto } from '../world/biomes/whiteout/protos';
 import { PlaytestLog } from './playtestLog';
 import { A11Y } from '../core/a11y';
 import * as THREE from 'three';
+import { warmupWithoutLocalLights } from './warmupLights';
 import { weatherFx, WEATHER_FX_REDUCED } from '../world/look/weatherFx';
 import { atmosphere } from '../world/look/atmosphere';
 import { World } from './World';
@@ -201,7 +202,7 @@ export class App {
   async start() {
     // (round 6, art prototypes) ?debug&proto=A|B|C: a Whiteout art-direction prototype (debug harness only)
     const proto = this.debugHarness ? new URLSearchParams(location.search).get('proto') : null;
-    if (proto === 'A' || proto === 'B' || proto === 'C') applyWhiteoutProto(proto);
+    if (proto && /^[A-G]$/.test(proto)) applyWhiteoutProto(proto as 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G');
     await this.buildWorld(this.settings.quality, this.currentCourse());
     this.loop();
     if (new URLSearchParams(location.search).has('debug')) this.installDebug();
@@ -260,6 +261,10 @@ export class App {
     this.renderer.compile(world.scene, this.camera);
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(world.scene, this.camera);
+    // (round 7, W-105) a program's key includes the count of local lights in view: the warm-up above sees
+    // the lodge's or the rescue station's lamps, open slopes see none, so every material linked a second
+    // program in play (7 links in the first 1.5 km). Compile the no-local-lights variant too.
+    warmupWithoutLocalLights(this.renderer, world.scene, this.camera);
     this.yeti.setVisible(false);
     this.loadingBar.style.width = '100%';
     console.info(`[skifree] ${world.id} built in ${(performance.now() - t0).toFixed(0)} ms (${q}); obstacles loaded: ${world.obstacles.obstacleCount}`);
@@ -1368,4 +1373,5 @@ export function fmtTime(s: number): string {
   const r = s - m * 60;
   return `${m}:${r.toFixed(1).padStart(4, '0')}`;
 }
+
 

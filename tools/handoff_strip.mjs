@@ -40,7 +40,17 @@ for (const biome of list.split(',')) {
     const name = `${biome}_${String(i).padStart(2, '0')}`;
     await page.screenshot({ path: `${outDir}/${name}.png`, timeout: 1_200_000 });
     const course = await page.evaluate(() => window.__skifree.state().course?.id ?? null);
-    manifest.frames.push({ name, biome, course, phase: s.phase, cinematicTime: s.cinematicTime, chaseTime: s.chaseTime, yetiPos: s.yetiPos, yetiRoot: s.yetiRoot, yetiAirborne: s.yetiAirborne, yetiVisible: s.yetiVisible, yetiMode: s.yetiMode, z: s.z, cam: await page.evaluate(() => window.__skifree.cameraPose()) });
+    // (round 7, W-106: strips were unchecked) whether the skier and the Yeti are in this frame, measured
+    // from their projected positions; in the chase phase the skier must be in frame or the strip stops
+    const seen = await page.evaluate(() => {
+      const k = window.__skifree;
+      const t = k.state().session;
+      const inV = (p) => p.z < 1 && Math.abs(p.x) < 0.98 && Math.abs(p.y) < 0.9;
+      const r = t.yetiRoot;
+      return { skier: inV(k.projectToScreen({ x: t.x, y: t.y + 1.25, z: t.z })) || inV(k.projectToScreen({ x: t.x, y: t.y + 1.7, z: t.z })), yeti: !!t.yetiVisible && (inV(k.projectToScreen({ x: r[0], y: r[1] + 1.3, z: r[2] })) || inV(k.projectToScreen({ x: r[0], y: r[1] + 2.4, z: r[2] }))) };
+    });
+    if (s.phase === 'chase' && !seen.skier) manifest.errors.push(`${name}: chase frame without the skier in view`);
+    manifest.frames.push({ name, biome, course, skierInView: seen.skier, yetiInView: seen.yeti, phase: s.phase, cinematicTime: s.cinematicTime, chaseTime: s.chaseTime, yetiPos: s.yetiPos, yetiRoot: s.yetiRoot, yetiAirborne: s.yetiAirborne, yetiVisible: s.yetiVisible, yetiMode: s.yetiMode, z: s.z, cam: await page.evaluate(() => window.__skifree.cameraPose()) });
     writeFileSync(`${outDir}/manifest.json`, JSON.stringify(manifest, null, 2));
     console.log(name, s.phase, s.cinematicTime.toFixed(2), s.chaseTime?.toFixed?.(2));
     if (SKIP_AT !== null && s.phase === 'caveCinematic' && s.cinematicTime >= SKIP_AT - 0.25) {
@@ -62,3 +72,4 @@ for (const biome of list.split(',')) {
   await page.close();
 }
 await browser.close();
+if (manifest.errors.length) { console.error(manifest.errors.join('\n')); process.exitCode = 1; }

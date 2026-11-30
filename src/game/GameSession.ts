@@ -13,6 +13,17 @@ export const VIEWPOINT_POINTS = 500;
 export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
 /** (round 7) a sprint is announced in words and by rumble at most once per `quiet` s (roar, gait, HUD always) */
 export const PURSUIT_CUE = { quiet: 25 } as const;
+/**
+ * (round 7, owner priority 2) the ridge edge warning, through several channels so a storm never leaves the
+ * player with captions alone: HUD chevrons on the drop side, an updraft sound from the rim, a rumble tick
+ * (vibration setting) and a caption (captions setting). It starts `far` m from the rim in a full storm
+ * (`clearFar` m in clear weather, where the rim is in plain view), full at `near` m.
+ */
+/** (round 7) how long the weather pill shows a Hard build-up step when no front is on (s) */
+export const BUILD_PILL_S = 6;
+/** (round 7, E7-1) the phases in which the caption is kept off the projected skier */
+export const CAPTION_FOLLOW_PHASES: ReadonlySet<string> = new Set(['learn', 'free', 'foreshadow', 'chase']);
+export const EDGE_WARN = { far: 22, clearFar: 9, near: 4, soundEvery: 2.2, captionEvery: 20 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
 import { PHYS_DT, SkierPhysics, type SkierEvent, type SkierInput, DRIFT_MIN_SPEED, poleEffect } from '../physics/SkierPhysics';
@@ -372,6 +383,7 @@ export class GameSession implements Stage {
     }
     if (this.sinceLanding >= 0) this.sinceLanding += dt;
     this.updatePresence(dt);
+    this.updateEdgeWarning(dt);
     this.updateTutorial(dt);
     this.updateHud(dt);
     this.updateAudio(dt);
@@ -494,7 +506,13 @@ export class GameSession implements Stage {
       const step = k >= 0.45 ? 2 : k >= 0.05 ? 1 : 0;
       if (step > this.buildCaptioned && this.run.controllable) {
         this.buildCaptioned = step;
+        this.buildToldAt = this.time;
         this.envCaption(step === 1 ? '[the storms grow stronger from here down the mountain]' : '[the storms are at their fiercest now]', 3.5, `build${step}`, CAPTION_PRIORITY.warning);
+        // (round 7, review E6-2 / B6-6: the build-up was told by a caption only, so with captions off it was
+        // never told) also a gust of rising wind, a rumble, and the weather pill (updateWeatherHud)
+        const sp = this.phys.s.pos;
+        this.audio.playCue('blizzard-build', new THREE.Vector3(sp.x, sp.y + 10, sp.z + 40));
+        this.rumble?.(0.25, 0.4, 220);
       }
     }
     if (this.pendingSurfCaption && s.time > 4 && this.run.controllable) {
@@ -817,6 +835,7 @@ export class GameSession implements Stage {
     this.onCaveSeen?.();
     this.chaseMinGap = Infinity;
     this.sinceControl = 0;
+    this.hud.resetRunFit();
     this.presence = new ChasePresence(this.world.seed + (this.run.encounter?.index ?? 0));
     if (this.run.encounter) this.events.emit({ type: 'YetiEncountered', encounter: this.run.encounter.index, difficulty: this.world.course.difficulty });
     this.hud.setSkipHint(null);
@@ -930,6 +949,8 @@ export class GameSession implements Stage {
   private envCaptionAt = new Map<string, number>();
   /** (round 6) the storm build-up's captions already given this run: 0 none, 1 building, 2 strongest */
   private buildCaptioned = 0;
+  /** (round 7) when the last build-up step was told (the weather pill shows it for BUILD_PILL_S s) */
+  private buildToldAt = -Infinity;
   /**
    * Caption a location sound (squall, rock, surf, viewpoint). Never replaces a Yeti caption; a
    * warning that asks for a decision (a squall ahead) replaces a report (rock under the skis) that is
@@ -1287,8 +1308,11 @@ export class GameSession implements Stage {
     // +X (dir +1) is the skier's left when facing downhill: the arrow points the way the wind pushes
     const arrow = f.dir > 0 ? '←' : '→';
     const side = f.dir > 0 ? 'left' : 'right';
-    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}`, 'warn');
-    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}`, 'storm');
+    // (round 7) the Hard build-up shows on the pill too: '▲' stronger, '▲▲' fiercest (not captions alone)
+    const bt = this.buildCaptioned === 2 ? '  ▲▲' : this.buildCaptioned === 1 ? '  ▲' : '';
+    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}${bt}`, 'warn');
+    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}${bt}`, 'storm');
+    else if (this.time - this.buildToldAt < BUILD_PILL_S) this.hud.setWeather(this.buildCaptioned === 2 ? 'STORMS FIERCEST  ▲▲' : 'STORMS STRONGER  ▲', 'warn');
     else if (f.phase === 'ease') this.hud.setWeather('CLEARING', 'calm');
     else this.hud.setWeather(null);
     if (f.phase !== this.lastFront.phase) {
@@ -1354,6 +1378,48 @@ export class GameSession implements Stage {
       this.envCaption('[the Yeti slows, panting]', 2.2, 'winded', CAPTION_PRIORITY.report);
     }
   }
+  private edgeLevel = 0;
+  private edgeSoundAt = -Infinity;
+  private edgeCaptionAt = -Infinity;
+  /** (round 7) presentation only: nothing here touches the skier or the rim guard */
+  private updateEdgeWarning(dt: number) {
+    const m = this.world.mountain;
+    const s = this.phys.s;
+    const rimX = m.ridgeRimX(s.pos.z);
+    const playing = this.run.simulating && !s.crashed && (this.run.phase === 'chase' || this.run.phase === 'free');
+    let target = 0;
+    // (Gitar, round 7) the last drop side is kept while the marker fades, so a crash at a left-hand rim
+    // does not flip the fading chevrons to the right
+    let side: -1 | 1 = this.edgeSide;
+    if (playing && Number.isFinite(rimX)) {
+      const dist = -m.beyondRidgeRim(s.pos.x, s.pos.z);
+      const storm = this.weatherAudio()?.storm ?? 0;
+      const far = EDGE_WARN.clearFar + (EDGE_WARN.far - EDGE_WARN.clearFar) * clamp(storm, 0, 1);
+      const dropDir = Math.sign(rimX - s.pos.x) || 1;
+      // (focused review E7-4) with Reduce Flashes the marker does not swell and fade with each turn
+      const toward = this.settings.reduceFlashes ? 1 : clamp((s.vel.x * dropDir) / 4, 0, 1);
+      target = smoothstep(far, EDGE_WARN.near, dist) * (0.55 + 0.45 * toward);
+      // which side of the screen: the camera's right is forward × up = (−fwd.z, 0, fwd.x)
+      const fwd = this.camera.getWorldDirection(this.vFwd);
+      side = -fwd.z * dropDir >= 0 ? 1 : -1;
+      this.edgeSide = side;
+      if (target > 0.5 && this.time - this.edgeSoundAt > EDGE_WARN.soundEvery) {
+        this.edgeSoundAt = this.time;
+        this.tmpEdge.set(rimX, m.heightAt(rimX, s.pos.z), s.pos.z + 6);
+        this.audio.playCue('edge-updraft', this.tmpEdge);
+        this.rumble?.(0, 0.35, 70);
+      }
+      if (target > 0.7 && this.time - this.edgeCaptionAt > EDGE_WARN.captionEvery) {
+        this.edgeCaptionAt = this.time;
+        this.envCaption(`[wind rushing up the drop, on your ${side < 0 ? 'left' : 'right'}]`, 2.4, 'edge', CAPTION_PRIORITY.warning);
+      }
+    }
+    this.edgeLevel = this.edgeLevel + (target - this.edgeLevel) * Math.min(1, dt * 6);
+    this.hud.setEdge(this.edgeLevel < 0.03 ? 0 : this.edgeLevel, side);
+  }
+  private edgeSide: -1 | 1 = 1;
+  private tmpEdge = new THREE.Vector3();
+  private tmpFeet = new THREE.Vector3();
 
   private updateHud(dt: number) {
     // (W-088) the settings are read live: a change in the pause menu applies at once
@@ -1366,10 +1432,17 @@ export class GameSession implements Stage {
     const enc = this.run.encounter;
     const nextRefuge = this.endless ? (enc?.checkpointZ ?? null) : null;
     // (round 6, W-103) RUN. between the rear-view inset and the skier's helmet, wherever the camera puts him
-    if (this.run.phase === 'chase' && this.sinceControl < 2) {
+    // (round 7, focused review E7-1: the tutorial stretch and the run-in to the cave kept the old caption
+    // place, across the skier at UI 150 %) every phase the player controls the skier
+    const playingView = this.run.simulating && CAPTION_FOLLOW_PHASES.has(this.run.phase);
+    if (playingView) {
       const h = this.skier.getHeadTopWorldPosition(this.tmpHead).project(this.camera);
-      this.hud.fitRun(((1 - h.y) / 2) * innerHeight);
-    }
+      const headY = ((1 - h.y) / 2) * innerHeight;
+      if (this.run.phase === 'chase' && this.sinceControl < 2) this.hud.fitRun(headY);
+      // (round 7, E6-3) and the caption off him
+      const f = this.skier.root.getWorldPosition(this.tmpFeet).project(this.camera);
+      this.hud.placeCaption(headY, ((1 - f.y) / 2) * innerHeight);
+    } else this.hud.resetCaptionPlace();
     this.hud.update(dt, {
       speedKmh: s.speed * 3.6,
       distanceToFinish: L - s.pos.z,

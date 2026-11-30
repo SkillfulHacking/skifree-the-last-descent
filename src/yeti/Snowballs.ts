@@ -58,8 +58,10 @@ export const SNOWBALL = {
   hitRadius: 2.2,
   /** near miss radius */
   nearRadius: 4.0,
-  /** speed kept after a direct hit / near miss */
-  directKeep: 0.55,
+  /** speed kept after a direct hit / near miss. (round 7, P1) 0.55 → 0.7: with a human reader (0.6 s
+   *  reaction, a quarter of balls missed) a Hard run takes ~4 direct hits, and at 0.55 each one cost
+   *  enough ground that the Classic courses were coin-flips for an expert (balance/r7/README.md) */
+  directKeep: 0.7,
   nearKeep: 0.97,
   /** wobble from a direct hit / a near miss */
   directWobble: 1,

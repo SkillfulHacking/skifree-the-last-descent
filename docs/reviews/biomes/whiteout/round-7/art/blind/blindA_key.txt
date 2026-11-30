@@ -1,0 +1,5 @@
+V = F
+W = D
+X = base
+Y = G
+Z = E

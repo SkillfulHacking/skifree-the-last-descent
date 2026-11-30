@@ -283,19 +283,20 @@ export class Mountain {
   private ridgeSide(x: number, z: number, e: number, es: number, side: 1 | -1, rough: number, s: number): number {
     const R = this.kRidge!;
     if (side === R.dropSide) {
-      const t = clamp((e - R.rim) / R.flank, 0, 1);
+      const rim = this.rimAt(z);
+      const t = clamp((e - rim) / R.flank, 0, 1);
       // a convex roll-over: a short rounded shoulder at the rim, then straight into the steep upper face
       // (~54° at its steepest), easing out toward the valley. (A smoothstep fall started so gently —
       // 1.4 m down 20 m past the rim, 4.5 m at 40 m — that the edge never read as an edge: dev renders.)
       const ts = (t * t) / (t + 0.02);
       const fall = R.depth * (1 - Math.pow(1 - Math.min(1, ts), 1.8));
       // (W-065) with rollDown the bank falls to the rim instead of rising over a lip
-      const lip = R.rollDown !== undefined ? -R.rollDown * smoothstep(0, R.rim, e) : R.lip * smoothstep(0, R.rim, e) * (1 - smoothstep(R.rim, R.rim + 30, e));
+      const lip = R.rollDown !== undefined ? -R.rollDown * smoothstep(0, rim, e) : R.lip * smoothstep(0, rim, e) * (1 - smoothstep(rim, rim + 30, e));
       // ribs and couloirs down the flank (elongated across the course = down the fall line), strongest mid-flank
       const steep = 4 * t * (1 - t);
       const rib = (ridged(x / 130, z / 62, s + 41, 2) - 0.5) * 36 * steep;
-      const ranges = (R.farRanges ?? 1) * this.kRanges * smoothstep(R.rim + R.flank + 500, R.rim + R.flank + 3200, e) * (0.35 + (this.kRangeSoft > 0 ? this.softRange(x, z, s) : ridged(x / 900, z / 900, s + 11, 5)));
-      return lip - fall + rib + 0.35 * rough * smoothstep(R.rim, R.rim + 60, e) + ranges;
+      const ranges = (R.farRanges ?? 1) * this.kRanges * smoothstep(rim + R.flank + 500, rim + R.flank + 3200, e) * (0.35 + (this.kRangeSoft > 0 ? this.softRange(x, z, s) : ridged(x / 900, z / 900, s + 11, 5)));
+      return lip - fall + rib + 0.35 * rough * smoothstep(rim, rim + 60, e) + ranges;
     }
     // the crest varies along the course (higher buttresses, low saddles where the storms pour over)
     const ch = R.crest * (0.45 + 0.55 * (0.5 + 0.5 * fbm(z / 620, 3.7, s + 43, 2)));
@@ -311,7 +312,21 @@ export class Mountain {
     if (!R) return Number.NaN;
     const P = this.profile;
     const w = P.halfWidth(z);
-    return P.centerX(z) + R.dropSide * (Math.max(w, w * P.sideSetback(z, R.dropSide)) + R.rim);
+    return P.centerX(z) + R.dropSide * (Math.max(w, w * P.sideSetback(z, R.dropSide)) + this.rimAt(z));
+  }
+
+  /**
+   * (round 7, prototype D) the rim's distance beyond the piste edge at z: `ridge.rim`, plus a bay where
+   * `ridge.bays` asks for one (always ≥ rim: a bay only ever moves the edge further from the piste)
+   */
+  rimAt(z: number): number {
+    const R = this.kRidge!;
+    const B = R.bays;
+    if (!B) return R.rim;
+    const u = ((((z / B.every) % 1) + 1) % 1) * B.every;
+    // a bay: eases out over the first quarter of `len`, holds, and returns steeply at the headland
+    const k = u < B.len ? smoothstep(0, B.len * 0.35, u) * (1 - smoothstep(B.len * 0.8, B.len, u)) : 0;
+    return R.rim + B.depth * k;
   }
 
   /** metres beyond the ridge rim at (x, z) (negative = on the ridge side), Number.NaN without a ridge */

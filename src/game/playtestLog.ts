@@ -64,6 +64,8 @@ export class PlaytestLog {
     const kept: Record<string, unknown> = {};
     for (const k of PLAYTEST_SETTINGS) if (k in settings) kept[k] = settings[k];
     this.push({ t: +this.t.toFixed(2), kind: 'run', course, settings: kept, assisted });
+    // (Gitar, round 7: this reset had moved into assisted()) every run's first tick takes a sample
+    this.sinceSample = Infinity;
   }
 
   /** (round 7) a demonstration aid was switched on during the run (e.g. the autopilot) */

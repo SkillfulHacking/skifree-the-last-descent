@@ -11,6 +11,7 @@ import { BLIZZARD, DRIFT } from '../../src/world/biomes/whiteout/hazards';
 import { HEADWIND_STANCE } from '../../src/physics/environment';
 import { FJORD_WEATHER } from '../../src/world/biomes/fjord/biome';
 import { YETI } from '../../src/yeti/YetiAI';
+import { SNOWBALL } from '../../src/yeti/Snowballs';
 
 type Obj = Record<string, unknown>;
 const TARGETS: Record<string, () => Obj> = {
@@ -22,6 +23,8 @@ const TARGETS: Record<string, () => Obj> = {
   'weather:fjord': () => FJORD_WEATHER as unknown as Obj,
   'physics:HEADWIND_STANCE': () => HEADWIND_STANCE as unknown as Obj,
   'yeti:YETI': () => YETI as unknown as Obj,
+  // (round 7) Hard's snowballs (its `as const` is for the game code; experiments may still change it)
+  'snowball:SNOWBALL': () => SNOWBALL as unknown as Obj,
 };
 
 function merge(dst: Obj, src: Obj, path: string) {
