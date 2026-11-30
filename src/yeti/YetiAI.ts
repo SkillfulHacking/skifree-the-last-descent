@@ -399,7 +399,7 @@ export class YetiAI {
     const pace = terrainMode
       ? P.terrainPace * Math.min(line.base + line.slope * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope)))
       : statesMode
-        ? Math.min(G.base + G.perDeg * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope))) * (G.snow[this.mountain.surfaceAt(this.pos.x, this.pos.z)] ?? 1)
+        ? this.groundPace(slope) * this.groundNorm() * (G.snow[this.mountain.surfaceAt(this.pos.x, this.pos.z)] ?? 1)
         : YETI.baseSpeed;
     const own = Math.min(pace * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
     let desired = own + (terrainMode || statesMode ? 0 : pressure * ramp);
@@ -459,6 +459,34 @@ export class YetiAI {
   get shownState(): PursuitState {
     const st = this.pursuitState;
     return (st === 'tracking' || st === 'closing') && this.effort > 0.15 ? 'hunting' : st;
+  }
+
+  /** (round 8, states mode) his running pace on a grade, before the course's normalisation */
+  private groundPace(slope: number): number {
+    const G = YETI.states.ground;
+    return Math.min(G.base + G.perDeg * slope, Math.max(YETI.pursuit.runFloor, tuckedTerminalSpeed(slope)));
+  }
+  private norm = 0;
+  /**
+   * (round 8, v3b: v3a's ground pace made the steeper Whiteout ~1 m/s faster and Fjord slower, which moved
+   * difficulty between locations) the ground pace is scaled per course so that its mean along the racing
+   * line equals the legacy base pace there: the ground still decides where he is faster or slower on a
+   * course, not how hard the location is. A property of the course, the same for every player.
+   */
+  private groundNorm(): number {
+    if (this.norm > 0) return this.norm;
+    const m = this.mountain;
+    const z1 = Number.isFinite(m.finishZ) ? m.finishZ : 12000;
+    let sum = 0;
+    let n = 0;
+    for (let z = 200; z < z1 - 100; z += 20) {
+      const s = m.slopeDeg(z);
+      if (s < 12) continue; // the gentle-ground cap governs there in both modes
+      sum += this.groundPace(s);
+      n++;
+    }
+    this.norm = n > 0 && sum > 0 ? YETI.baseSpeed / (sum / n) : 1;
+    return this.norm;
   }
 
   /** (round 8) this frame's extra speed from the sprint's effort (m/s) */
