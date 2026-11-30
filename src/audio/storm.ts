@@ -5,11 +5,13 @@
  *  - 'drift-plough': skis ploughing into deep drifted snow (a soft, muffled whump);
  *  - 'edge-updraft' (round 7): the hollow rush of wind coming up the flank, from the drop side — the edge
  *    is close (positional: placed at the rim).
+ *  - 'gust-rise' (round 8): two short rising whistles — a gust strong enough to knock a tucked skier is
+ *    about to reach you: stand up out of the tuck (non-positional; distinct from the roars and the updraft).
  */
 import type { Dest, Vec3Like } from './graph';
 import { Voice, envAD, envPoints, expPoints } from './graph';
 
-export const STORM_CUES = ['blizzard-build', 'blizzard-roar', 'drift-plough', 'edge-updraft'] as const;
+export const STORM_CUES = ['blizzard-build', 'blizzard-roar', 'drift-plough', 'edge-updraft', 'gust-rise'] as const;
 
 export function isStormCue(id: string): boolean {
   return (STORM_CUES as readonly string[]).includes(id);
@@ -53,6 +55,20 @@ export function stormCue(d: Dest, t: number, id: string, pos: Vec3Like | null): 
     expPoints(bp.frequency, t, [[0, 260], [dur * 0.6, 900], [dur, 700]]);
     envPoints(g.gain, t, [[0, 0], [dur * 0.45, 0.42], [dur, 0]]);
     n.connect(bp).connect(g).connect(sp);
+    v.play(t, t + dur + 0.05);
+    return dur;
+  }
+  if (id === 'gust-rise') {
+    // two quick rising whistles (narrow band-passed white noise), unlike any roar or rush
+    const dur = 0.9;
+    for (const [t0, f0] of [[0, 900], [0.42, 1100]] as const) {
+      const n = v.noise('white');
+      const bp = v.filter('bandpass', f0, 9);
+      const g = v.gain(0);
+      expPoints(bp.frequency, t + t0, [[0, f0], [0.32, f0 * 2.2]]);
+      envPoints(g.gain, t + t0, [[0, 0], [0.08, 0.5], [0.3, 0.32], [0.38, 0]]);
+      n.connect(bp).connect(g).connect(sp);
+    }
     v.play(t, t + dur + 0.05);
     return dur;
   }

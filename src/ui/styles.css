@@ -256,3 +256,6 @@ kbd {
 .hud-edge { position: absolute; top: 46%; opacity: 0; font-size: calc(22px * var(--ui-scale, 1)); font-weight: 800; letter-spacing: 0.06em; color: #ff5a3c; text-shadow: 0 0 3px #000, 0 2px 10px rgba(0, 0, 0, 0.8); pointer-events: none; transition: opacity 0.25s linear; }
 .hud-edge.left { left: 2.5%; }
 .hud-edge.right { right: 2.5%; }
+/* (round 8) the stance chip: a gust that can knock a tucked skier is about to hit — steady, no blink */
+.hud-stance { position: absolute; left: 2.5%; top: 38%; opacity: 0; padding: calc(4px * var(--ui-scale, 1)) calc(12px * var(--ui-scale, 1)); border-radius: 6px; background: rgba(10, 16, 28, 0.62); border: 2px solid #ffd27a; color: #ffd27a; font-size: calc(20px * var(--ui-scale, 1)); font-weight: 800; letter-spacing: 0.08em; pointer-events: none; transition: opacity 0.15s linear; }
+.hud-stance.on { opacity: 1; }

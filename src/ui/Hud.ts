@@ -53,6 +53,7 @@ export class Hud {
   private yetiBar: HTMLDivElement;
   private yetiLabel: HTMLDivElement;
   private edge: HTMLDivElement;
+  private stance: HTMLDivElement;
   private prompt: HTMLDivElement;
   private trick: HTMLDivElement;
   private air: HTMLDivElement;
@@ -109,6 +110,9 @@ export class Hud {
     this.air = el('div', 'hud-air', this.root);
     // (round 7, owner priority 2) the ridge edge's side marker: steady chevrons at the screen edge on the drop side
     this.edge = el('div', 'hud-edge', this.root);
+    this.stance = el('div', 'hud-stance', this.root);
+    this.stance.textContent = '▲ STAND UP';
+    this.stance.setAttribute('aria-hidden', 'true');
     this.edge.setAttribute('aria-hidden', 'true');
     this.trick = el('div', 'hud-trick', this.root);
     this.prompt = el('div', 'hud-prompt', this.root);
@@ -213,11 +217,31 @@ export class Hud {
    * opacity = `level` (0 hides it). Steady: no pulse, so Reduce Flashes needs nothing special.
    */
   setEdge(level: number, side: -1 | 1) {
-    const l = Math.max(0, Math.min(1, level));
-    this.edge.style.opacity = l.toFixed(2);
-    this.edge.classList.toggle('left', side < 0);
-    this.edge.classList.toggle('right', side > 0);
-    this.edge.textContent = side < 0 ? '‹‹ EDGE' : 'EDGE ››';
+    // (round 8, review D7-7: rewrote the DOM every frame) only what changed is written
+    const o = Math.max(0, Math.min(1, level)).toFixed(2);
+    if (o !== this.edgeShown.o) this.edge.style.opacity = o;
+    if (side !== this.edgeShown.side) {
+      this.edge.classList.toggle('left', side < 0);
+      this.edge.classList.toggle('right', side > 0);
+      this.edge.textContent = side < 0 ? '‹‹ EDGE' : 'EDGE ››';
+    }
+    this.edgeShown = { o, side };
+  }
+  private edgeShown: { o: string; side: number } = { o: '', side: 0 };
+
+  /**
+   * (round 8, owner item 1: a gust knocks a skier still tucked when it reaches full strength; the advice
+   * to stand up was a caption only) a stance chip, beside the weather pill: '▲ STAND UP' while a gust
+   * that can knock is about to reach a tucked skier. Steady (no blink), shown whether or not captions are on.
+   */
+  setStance(on: boolean) {
+    if (on === this.stanceOn) return;
+    this.stanceOn = on;
+    this.stance.classList.toggle('on', on);
+  }
+  private stanceOn = false;
+  get stanceShown() {
+    return this.stanceOn;
   }
 
   /**

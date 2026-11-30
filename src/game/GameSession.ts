@@ -21,6 +21,8 @@ export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
 export const BUILD_PILL_S = 6;
 /** (round 7, E7-1) the phases in which the caption is kept off the projected skier */
 export const CAPTION_FOLLOW_PHASES: ReadonlySet<string> = new Set(['learn', 'free', 'foreshadow', 'chase']);
+/** (round 8) the gust stance warning: how far ahead (s) and how often its sound may repeat (s) */
+export const GUST_WARN = { lead: 2.2, soundEvery: 4 } as const;
 export const EDGE_WARN = { far: 22, clearFar: 9, near: 4, soundEvery: 2.2, captionEvery: 20 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
@@ -36,6 +38,8 @@ import { autopilotInput, type AutopilotStyle } from '../debug/autopilot';
 import { clamp, damp, smoothstep, wrapAngle } from '../core/rng';
 import { victorySteer } from './victorySteer';
 import { blizzardPushDir } from '../world/biomes/whiteout/hazards';
+import type { HazardInstance } from '../world/hazards/hazard';
+import { gustWarningDue } from './gustWarning';
 import type { SkierPose, YetiAnimState, YetiMode, AudioFrameState } from '../core/types';
 import type { World } from './World';
 import type { SkierModel } from '../player/SkierModel';
@@ -382,6 +386,7 @@ export class GameSession implements Stage {
     if (this.sinceLanding >= 0) this.sinceLanding += dt;
     this.updatePresence(dt);
     this.updateEdgeWarning(dt);
+    this.updateGustWarning();
     this.updateTutorial(dt);
     this.updateHud(dt);
     this.updateAudio(dt);
@@ -1390,6 +1395,26 @@ export class GameSession implements Stage {
     this.hud.setEdge(this.edgeLevel < 0.03 ? 0 : this.edgeLevel, side);
   }
   private edgeSide: -1 | 1 = 1;
+  private gustNear: HazardInstance[] = [];
+  private gustSoundAt = -Infinity;
+  /**
+   * (round 8, owner item 1) a blizzard gust knocks a skier who is still tucked (> half) and fast when it
+   * reaches knock strength. The stand-up advice was a caption only; this is its non-caption channel: the
+   * HUD stance chip, a two-whistle sound and a rumble tick, while such a gust will reach knock strength
+   * within GUST_WARN.lead s and the skier is within its knock radius (now, or in `lead` s at this
+   * velocity), tucked and fast. Presentation only: nothing here touches the skier or the gust.
+   */
+  private updateGustWarning() {
+    const s = this.phys.s;
+    const env = this.world.environment;
+    const on = this.run.simulating && !!env && gustWarningDue(env.hazards, s, GUST_WARN.lead, this.gustNear);
+    if (on && !this.hud.stanceShown && this.time - this.gustSoundAt > GUST_WARN.soundEvery) {
+      this.gustSoundAt = this.time;
+      this.audio.playCue('gust-rise', null);
+      this.rumble?.(0.25, 0.2, 90);
+    }
+    this.hud.setStance(on);
+  }
   private tmpEdge = new THREE.Vector3();
   private tmpFeet = new THREE.Vector3();
 
