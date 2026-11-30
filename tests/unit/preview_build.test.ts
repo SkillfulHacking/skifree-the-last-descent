@@ -37,3 +37,23 @@ describe('build badge', () => {
     expect(buildLabel(null, true)).toBe('preview (unknown build)');
   });
 });
+
+import { decodeSkm, skmBytes } from '../../src/world/art/scanModels';
+type Fs = { readFileSync(p: string): Uint8Array };
+const readBytes = async (p: string) => ((await import('node:fs' as string)) as Fs).readFileSync(p);
+const b64 = (u: Uint8Array) => btoa(Array.from(u, (c) => String.fromCharCode(c)).join(''));
+
+describe('inlined scan meshes (preview build)', () => {
+  it('a base64 data: URL decodes to the same bytes, with no fetch', async () => {
+    const file = await readBytes('src/world/art/models/boulder_01.skm');
+    const url = `data:application/octet-stream;base64,${b64(file)}`;
+    const never = (() => Promise.reject(new Error('fetched'))) as unknown as typeof fetch;
+    const buf = await skmBytes(url, never);
+    expect(Array.from(new Uint8Array(buf))).toEqual(Array.from(file));
+    expect(decodeSkm(buf).getAttribute('position').count).toBeGreaterThan(100);
+  });
+  it('other URLs are fetched, and an HTTP error is an error', async () => {
+    const bad = (() => Promise.resolve({ ok: false, status: 404 })) as unknown as typeof fetch;
+    await expect(skmBytes('assets/x.skm', bad)).rejects.toThrow('404');
+  });
+});

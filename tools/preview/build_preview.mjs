@@ -18,9 +18,16 @@ const OUT = join(ROOT, 'dist-preview');
 process.env.SKIFREE_PREVIEW = '1';
 
 const { build } = await import('vite');
-await build({ root: ROOT, logLevel: 'warn', build: { outDir: OUT, emptyOutDir: true } });
+// the preview host (a Claude artifact) serves no .skm files: the three rock meshes (~45 KB each) are
+// inlined into the bundle as data: URLs, which scanModels.skmBytes decodes without fetching
+await build({
+  root: ROOT,
+  logLevel: 'warn',
+  build: { outDir: OUT, emptyOutDir: true, assetsInlineLimit: (file) => (file.endsWith('.skm') ? true : undefined) },
+});
 
-const ALLOWED = new Set(['.html', '.js', '.css', '.json', '.webp', '.skm']);
+// only types the artifact host serves (the .skm meshes are inlined above)
+const ALLOWED = new Set(['.html', '.js', '.css', '.json', '.webp']);
 const files = [];
 const walk = (d) => {
   for (const e of readdirSync(d)) {

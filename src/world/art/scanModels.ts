@@ -102,6 +102,25 @@ export const SCAN_ON = { low: false, medium: true, high: true, ultra: true } as 
 
 const cache = new Map<ScanId, Promise<THREE.BufferGeometry | null>>();
 
+/**
+ * (round 9, preview) the bytes behind a model URL. The preview build inlines the meshes as base64 data:
+ * URLs (its host serves no .skm files); those decode here without a fetch, which a sandboxed page's
+ * content policy may refuse for data: URLs. Every other URL is fetched as before.
+ */
+export function skmBytes(url: string, get: typeof fetch = fetch): Promise<ArrayBuffer> {
+  const m = /^data:[^,;]*(;[^,]*)?;base64,/.exec(url);
+  if (m) {
+    const bin = atob(url.slice(m[0].length));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return Promise.resolve(out.buffer);
+  }
+  return get(url).then((r) => {
+    if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+    return r.arrayBuffer();
+  });
+}
+
 /** the unit geometry of a scan (null without a DOM or when it fails to load) */
 export function loadScan(id: ScanId): Promise<THREE.BufferGeometry | null> {
   let p = cache.get(id);
@@ -109,8 +128,7 @@ export function loadScan(id: ScanId): Promise<THREE.BufferGeometry | null> {
     p =
       typeof document === 'undefined' || typeof fetch === 'undefined'
         ? Promise.resolve(null)
-        : fetch(URLS[id])
-            .then((r) => r.arrayBuffer())
+        : skmBytes(URLS[id])
             .then((b) => decodeSkm(b))
             .catch((e) => {
               console.warn('rock scan failed to load', id, e);
