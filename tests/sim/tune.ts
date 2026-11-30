@@ -6,7 +6,7 @@
  *     "whiteout:DRIFT": { "drag": 0.2 }, "whiteout:BLIZZARD": { … }, "whiteout:LEE": { … } }
  */
 import { getBiome, type BiomeId } from '../../src/world/biome';
-import { WHITEOUT_WEATHER, LEE, CREST_LEE } from '../../src/world/biomes/whiteout/storm';
+import { WHITEOUT_WEATHER, LEE, CREST_LEE, FRONT } from '../../src/world/biomes/whiteout/storm';
 import { BLIZZARD, DRIFT } from '../../src/world/biomes/whiteout/hazards';
 import { HEADWIND_STANCE } from '../../src/physics/environment';
 import { FJORD_WEATHER } from '../../src/world/biomes/fjord/biome';
@@ -20,6 +20,8 @@ const TARGETS: Record<string, () => Obj> = {
   'whiteout:BLIZZARD': () => BLIZZARD as unknown as Obj,
   'whiteout:LEE': () => LEE as unknown as Obj,
   'whiteout:CREST_LEE': () => CREST_LEE as unknown as Obj,
+  // (round 8) the storm fronts' timing (experiments: longer storms)
+  'whiteout:FRONT': () => FRONT as unknown as Obj,
   'weather:fjord': () => FJORD_WEATHER as unknown as Obj,
   'physics:HEADWIND_STANCE': () => HEADWIND_STANCE as unknown as Obj,
   'yeti:YETI': () => YETI as unknown as Obj,

@@ -17,7 +17,8 @@ const b = await chromium.launch({
     "--ignore-gpu-blocklist",
   ],
 });
-const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+const [VW, VH] = (process.env.VIEW ?? '1280x720').split('x').map(Number);
+const p = await b.newPage({ viewport: { width: VW, height: VH } });
 await p.addInitScript(
   ([biome, quality]) => {
     localStorage.setItem(
