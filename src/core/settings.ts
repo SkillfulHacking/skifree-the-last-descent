@@ -3,6 +3,7 @@ import type { QualityPreset } from './types';
 import { DEFAULT_BINDINGS, type Action } from '../input/Input';
 import type { CourseMode, Difficulty, LengthMode } from '../game/CourseConfig';
 import { DEFAULT_BIOME, hasBiome, listBiomes, type BiomeId } from '../world/biome';
+import { PREVIEW } from './buildFlags';
 
 export interface Settings {
   quality: QualityPreset;
@@ -88,6 +89,20 @@ export const DEFAULT_SETTINGS: Settings = {
   bindings: structuredClone(DEFAULT_BINDINGS),
 };
 
+/**
+ * (round 9, owner priority 0) a preview build's first-visit defaults: Classic Whiteout Ridge, Normal,
+ * Sprint, tutorial and sound on. Same save keys; the player's own choices still persist and win.
+ */
+export function previewDefaults(base: Settings = DEFAULT_SETTINGS): Settings {
+  const s = structuredClone(base);
+  s.course = 'classic';
+  s.courseLength = 'sprint';
+  s.difficulty = 'normal';
+  s.showTutorial = true;
+  if (hasBiome('whiteout')) s.biome = 'whiteout';
+  return s;
+}
+
 export const DEFAULT_RECORDS: Records = { bestTime: null, bestScore: 0, bestDistance: 0, bestSurvival: 0, runs: 0, wins: 0, seenCaveCinematic: false };
 
 /** Local records, kept separately for every course id (mode + seed/date + length). */
@@ -127,8 +142,8 @@ function storage(): KV | null {
   }
 }
 
-export function loadSettings(kv: KV | null = storage()): Settings {
-  const base = structuredClone(DEFAULT_SETTINGS);
+export function loadSettings(kv: KV | null = storage(), preview = PREVIEW): Settings {
+  const base = preview ? previewDefaults() : structuredClone(DEFAULT_SETTINGS);
   try {
     const raw = kv?.getItem(KEY_S);
     if (!raw) return base;

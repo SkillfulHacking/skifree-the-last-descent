@@ -252,6 +252,8 @@ kbd {
 .hud-caption.hint { white-space: normal; max-width: min(78vw, 640px); text-align: center; }
 
 /* round 6: the consented playtest log is visibly on (docs/playtest/WHITEOUT_PLAYTEST.md) */
+/* (round 9) preview build badge: bottom right, small, steady */
+.build-badge { position: fixed; right: 8px; bottom: 6px; z-index: 50; pointer-events: none; font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.45); padding: 2px 6px; border-radius: 4px; }
 .playtest-tag { position: fixed; left: 8px; bottom: 6px; z-index: 50; pointer-events: none; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: 0.04em; color: #fff; background: rgba(160, 30, 30, 0.75); padding: 3px 7px; border-radius: 4px; }
 
 /* (round 7, owner priority 2) the ridge edge side marker: steady, high contrast, at the screen edge */

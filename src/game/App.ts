@@ -34,6 +34,7 @@ import { reconcileProgress, viewAchievements } from '../progression/achievements
 import { browserStorage, loadProgress, writeProgress } from '../progression/save';
 import { COSMETIC_CATEGORY_LABEL, equip, getCosmetic, grantRewards, lockerItems, reconcileOwnership, resolveLoadout, skierLook } from '../progression/cosmetics';
 import { AchievementToast, achievementsGrid, achievementsSummary } from '../ui/achievementsView';
+import { BUILD_INFO, PREVIEW, buildLabel } from '../core/buildFlags';
 
 type Mode = 'loading' | 'menu' | 'playing' | 'paused' | 'results';
 
@@ -213,6 +214,8 @@ export class App {
     this.loop();
     if (new URLSearchParams(location.search).has('debug')) this.installDebug();
     if (this.playtest) this.installPlaytest();
+    // (round 9, owner priority 0) a preview build names its commit on screen, so screenshots trace to it
+    if (PREVIEW) this.installBuildBadge();
     this.toMenu();
     (window as unknown as { __ready: boolean }).__ready = true;
   }
@@ -354,6 +357,15 @@ export class App {
   }
 
   /** Start evaluating achievements for the session's events (persist policy: a real, unassisted run). */
+  /** (round 9) the preview's build badge: small, steady, never over the HUD's readouts, no pointer events */
+  private installBuildBadge() {
+    const badge = document.createElement('div');
+    badge.className = 'build-badge';
+    badge.textContent = buildLabel();
+    if (BUILD_INFO) badge.title = `commit ${BUILD_INFO.gitHead}\nsources ${BUILD_INFO.srcHash}\nbuilt ${BUILD_INFO.builtAt}`;
+    document.body.appendChild(badge);
+  }
+
   /** the playtest log's visible tag and the facilitator's download (Ctrl+Shift+L) */
   private installPlaytest() {
     const log = this.playtest!;
