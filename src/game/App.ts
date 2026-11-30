@@ -38,6 +38,7 @@ import { browserStorage, loadProgress, writeProgress } from '../progression/save
 import { COSMETIC_CATEGORY_LABEL, equip, getCosmetic, grantRewards, lockerItems, reconcileOwnership, resolveLoadout, skierLook } from '../progression/cosmetics';
 import { AchievementToast, achievementsGrid, achievementsSummary } from '../ui/achievementsView';
 import { BUILD_INFO, PREVIEW, buildLabel } from '../core/buildFlags';
+import { sceneBreakdown } from '../debug/insetBreakdown';
 
 type Mode = 'loading' | 'menu' | 'playing' | 'paused' | 'results';
 
@@ -1234,38 +1235,7 @@ export class App {
        * (round 9, owner priority 6: the Low inset) what the rear-view camera sees, by scene group: visible
        * meshes whose bounds meet its frustum, their triangles (× instances) and distance band
        */
-      insetBreakdown: () => {
-        if (!this.world) return null;
-        const cam = this.rearCam;
-        cam.updateMatrixWorld();
-        const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-        const groups: Record<string, { tris: number; meshes: number; far: number }> = {};
-        const sph = new THREE.Sphere();
-        const camPos = cam.getWorldPosition(new THREE.Vector3());
-        const top = (o: THREE.Object3D) => {
-          let t = o;
-          while (t.parent && t.parent !== this.world!.scene) t = t.parent;
-          return t.name || t.type;
-        };
-        this.world.scene.traverseVisible((o) => {
-          const m = o as THREE.Mesh;
-          if (!m.isMesh || !m.geometry) return;
-          if (m.frustumCulled) {
-            if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-            sph.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
-            if (!fr.intersectsSphere(sph)) return;
-          }
-          const g = m.geometry;
-          const tris = (g.index ? g.index.count : (g.getAttribute('position')?.count ?? 0)) / 3;
-          const inst = (m as unknown as THREE.InstancedMesh).isInstancedMesh ? (m as unknown as THREE.InstancedMesh).count : 1;
-          const k = top(m);
-          const e = (groups[k] ??= { tris: 0, meshes: 0, far: 0 });
-          e.tris += tris * inst;
-          e.meshes++;
-          e.far = Math.max(e.far, Math.round(sph.center.distanceTo(camPos)));
-        });
-        return { far: cam.far, groups };
-      },
+      insetBreakdown: () => (this.world ? { far: this.rearCam.far, groups: sceneBreakdown(this.world.scene, this.rearCam) } : null),
       /**
        * (tests) step n frames at a fixed dt through the REAL input pipeline (keyboard, pads), as the
        * loop does when playing — with hold(true) the loop itself steps nothing, so the run is
