@@ -1,6 +1,13 @@
-# Whiteout Ridge: two-person pilot (owner item 4, round 8)
+# Whiteout Ridge: two-person pilot (owner item 4, round 8; updated round 9)
 
-**Status:** ready to run. **No pilot session has been run.** Nothing here is a result.
+**Status:** ready to run on the round-9 preview build. **No pilot session has been run.** Nothing here is a result.
+
+## Setting up (round 9: as simple as opening a page)
+
+1. **Build to use.** The Whiteout preview: the build badge in the bottom-right corner reads `preview <commit> · <sources>`. Write it on the session sheet.
+2. **Where to open it.** For sessions that record the consented log (consent C), serve the preview locally (`docs/playtest/PREVIEW.md`, option 2 or 3) and open `http://localhost:4173/?playtest`. A red "Playtest log on" tag shows; Ctrl+Shift+L saves the log at the end. Without consent C, open `http://localhost:4173` or the hosted preview link: same game, no log.
+3. **What the participant does.** Nothing to install or configure. A first visit opens on Classic · Whiteout Ridge · Normal · Sprint, with the tutorial and sound on. They press **Start** (Enter, or A on a controller) and play.
+4. **Between participants.** Use a fresh browser profile, so the second participant sees the tutorial and first-visit defaults too (main protocol: clean profile).
 
 **Purpose.** Try the protocol on two people before the full 6–8-person study (`WHITEOUT_PLAYTEST.md`). Then fix the protocol where the pilot shows it does not work.
 
@@ -10,8 +17,8 @@ The pilot also gives the owner first human answers to six questions. The simulat
 |---|---|---|
 | A | Do players understand what holding the tuck through turns costs? | What they say after a run (PQ1); the log's seconds of tucked turning (`tuckTurnS`) against turning (`turnS`) |
 | B | Do they find a useful steering and tuck strategy? | Whether their stance changes between runs (log); what they say they changed (PQ2) |
-| C | Do they recognise the ridge edge before the HUD warns them? | What they say about danger and where (T2, PQ3); the log's distance from the rim (`rimDist`) and edge level (`edge`) at the moment they first mention it |
-| D | Do they understand the weather changes? | T2 and Q3 of the main protocol |
+| C | Do they recognise the ridge edge before the HUD warns them? (Round 9: and does going over it read as a fall, then BACK ON THE PISTE?) | What they say about danger and where (T2, PQ3); the log's distance from the rim (`rimDist`) and edge level (`edge`) at the moment they first mention it |
+| D | Do they understand the weather changes? (Round 9: the wind meter, "SHELTER LEFT/RIGHT" and the lee captions) | T2 and Q3 of the main protocol; PQ4 |
 | E | Do they feel threatened by the Yeti? | Q6, and what they say in the chase (think-aloud) |
 | F | Do they believe mistakes are recoverable? | T5 and Q7 of the main protocol |
 
@@ -47,6 +54,8 @@ The pilot also gives the owner first human answers to six questions. The simulat
 | PQ1 | After run 2 | "How did you go about going fast? What happened when you turned at speed?" | Note their words. Do not confirm or correct |
 | PQ2 | After the Hard runs | "Did you change how you skied between your first run and now? How?" | Note whether they mention the stance or turning |
 | PQ3 | After run 3 | "Describe the place you were skiing to someone who hasn't seen it." Then: "Was anywhere dangerous to ski? Where, and how could you tell?" | Note whether they name the drop side, and what told them (terrain, poles, rope, sound, the HUD chevrons, the caption) |
+
+| PQ4 | After the first run with a storm (round 9) | "What happened when the weather changed? Did you do anything about it?" | Note whether they mention the wind meter, a side of the piste, slowing or standing up. Do not name the lee, shelter or the beacons |
 
 **Do not ask leading questions.** In particular, never ask "Did you notice the cliff?" or "Did the tuck slow your turns?".
 
