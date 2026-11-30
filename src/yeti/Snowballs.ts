@@ -70,6 +70,20 @@ export const SNOWBALL = {
   launchY: 3.0,
   /** wind-up before the release (s) */
   windup: 0.42,
+  /**
+   * (round 9, W-110 option a) the least time (s) from the release — when the landing mark appears — to
+   * the start of the danger window. Measured: a skier needs ≤ 0.84 s (tuck released) / ≤ 0.98 s (tucked)
+   * to get 3 m off a straight line at any speed (balance/r9/W110.md); with a 0.6 s reaction that is
+   * ~1.6–1.8 s. A throw that would come in sooner flies longer. 0 = off (the flight as rolled).
+   * Round 9 adopted 1.75 with YETI.throwSlow 0.2 (W-110: balance/r9/W110.md).
+   */
+  minWarn: 1.75,
+  /**
+   * (round 9, W-110 option b) the opening of a chase: for `openTime` s after it starts, throws need
+   * the skier at least `openGap` m ahead (along the course). 0 = off.
+   */
+  openTime: 0,
+  openGap: 0,
   /** the ball is dangerous for this long before it lands… */
   dangerBefore: 0.45,
   /** …and the splash for this long after */
@@ -90,6 +104,8 @@ export class SnowballBarrage {
   private cool: number = SNOWBALL.firstDelay;
   /** time left in a wind-up, or -1 */
   private winding = -1;
+  /** seconds since the chase started (reset) */
+  private clock = 0;
   private nextId = 1;
   private rng: Rng;
   hits = 0;
@@ -109,6 +125,7 @@ export class SnowballBarrage {
     this.balls.length = 0;
     this.cool = SNOWBALL.firstDelay;
     this.winding = -1;
+    this.clock = 0;
   }
 
   /** a throw is being wound up */
@@ -147,11 +164,14 @@ export class SnowballBarrage {
       }
     }
     this.cool -= dt;
+    this.clock += dt;
     const gap = skier.pos.z - yeti.z;
+    // (W-110 option b) the opening of the chase: no throw until the skier has a lead
+    const opening = this.clock < SNOWBALL.openTime && gap < SNOWBALL.openGap;
     if (this.winding >= 0) {
       this.winding -= dt;
       if (this.winding < 0) this.release(yeti, skier, launch, out);
-    } else if (canThrow && this.cool <= 0 && gap > SNOWBALL.minGap && gap < SNOWBALL.maxGap) {
+    } else if (canThrow && !opening && this.cool <= 0 && gap > SNOWBALL.minGap && gap < SNOWBALL.maxGap) {
       this.cool = this.rng.range(SNOWBALL.cooldown[0], SNOWBALL.cooldown[1]);
       this.winding = SNOWBALL.windup;
       out.push({ type: 'windup' });
@@ -162,7 +182,9 @@ export class SnowballBarrage {
   private release(yeti: Vec3, skier: { pos: Vec3; vel: Vec3 }, launch: Vec3 | undefined, out: SnowballEvent[]) {
     {
       const r = this.rng;
-      const flight = r.range(SNOWBALL.flight[0], SNOWBALL.flight[1]);
+      // (W-110 option a) never less warning than SNOWBALL.minWarn (the roll is drawn either way: the
+      // stream of throws stays the same)
+      const flight = Math.max(r.range(SNOWBALL.flight[0], SNOWBALL.flight[1]), SNOWBALL.minWarn > 0 ? SNOWBALL.minWarn + SNOWBALL.dangerBefore : 0);
       // aim: where the skier will be, plus spread — mostly ahead, sometimes right on target
       const vx = skier.vel.x;
       const vz = skier.vel.z;

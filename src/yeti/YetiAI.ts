@@ -103,6 +103,20 @@ export const YETI = {
   syncAccel: 1.1,
   syncSlow: 11,
   slowDelay: 1.6,
+  /**
+   * (round 9, W-110 option c) a floor on the lead a chase starts with: when he lands from the leap less
+   * than this many metres (along the course) behind the skier, he roars on the spot until the skier has
+   * it, at the skier's own speed (at most `minStartHold` s). 0 = off.
+   */
+  minStartGap: 0,
+  minStartHold: 2.5,
+  /**
+   * (round 9, W-110 option d) a throw costs him a stride: from the wind-up, for `throwHold` s, he runs
+   * `throwSlow` slower (scooping and hurling the ball). 0 = off (throws were free for him). Round 9
+   * adopted 0.2 with SNOWBALL.minWarn 1.75 (W-110: balance/r9/W110.md).
+   */
+  throwSlow: 0.2,
+  throwHold: 0.9,
 };
 
 /**
@@ -163,6 +177,13 @@ export class YetiAI {
   distance = Infinity;
   /** debug: last computed desired speed */
   desired = 0;
+  /** (round 9) what is left of a throw's slowdown (YETI.throwSlow), s */
+  private throwT = 0;
+
+  /** (round 9, W-110 option d) he winds up a throw: the game and the simulation both call this */
+  beginThrow() {
+    if (YETI.throwSlow > 0) this.throwT = YETI.throwHold;
+  }
   /** per-encounter pursuit scaling (1 = classic; Endless escalates) */
   speedMul = 1;
   /** the skier's speed when the chase began (YETI.syncMargin); NaN until the first update */
@@ -213,6 +234,7 @@ export class YetiAI {
     // carried the last chase's cooldown (and a lunge in progress) into the next one
     this.lungeTimer = 0;
     this.lungeCooldown = 0;
+    this.throwT = 0;
     if (leapVelocity) {
       this.airborne = true;
       this.vel.copy(leapVelocity);
@@ -258,6 +280,14 @@ export class YetiAI {
         this.airborne = false;
         this.speed = Math.hypot(this.vel.x, this.vel.z) * 0.6;
         this.setMode('run');
+        // (round 9, W-110 option c) the start-gap floor, applied once, where he lands
+        if (YETI.minStartGap > 0 && this.chaseTime < 6) {
+          const gap = target.pos.z - this.pos.z;
+          if (gap < YETI.minStartGap) {
+            const vs = Math.max(8, Math.hypot(target.vel.x, target.vel.z));
+            this.delay = Math.max(this.delay, Math.min(YETI.minStartHold, (YETI.minStartGap - gap) / vs));
+          }
+        }
       }
       this.distance = this.pos.distanceTo(target.pos);
       return;
@@ -362,6 +392,11 @@ export class YetiAI {
     }
     if (this.lungeTimer > 0) desired += YETI.lungeBoost;
     desired = Math.min(desired, YETI.maxSpeed * this.speedMul + (terrainMode ? 0 : far * P.farCap * P.distanceScale) + (this.lungeTimer > 0 ? YETI.lungeBoost : 0));
+    // (round 9, W-110 option d) a throw in hand slows him
+    if (this.throwT > 0) {
+      this.throwT -= dt;
+      desired *= 1 - YETI.throwSlow;
+    }
     if (this.delay > 0) desired = 0;
     this.desired = desired;
 

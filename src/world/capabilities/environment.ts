@@ -34,7 +34,12 @@ export type EnvironmentEvent =
    * The skier went past a hazard they came close to (within `closest` m of its footprint edge).
    * `hit` false = survived it — the natural source of a HazardSurvived gameplay event.
    */
-  | { type: 'hazard-passed'; hazard: HazardInstance; kind: string; hit: boolean; entered: boolean; closest: number; t: number };
+  | { type: 'hazard-passed'; hazard: HazardInstance; kind: string; hit: boolean; entered: boolean; closest: number; t: number }
+  /**
+   * (round 9, owner priority 3) the skier went over the ridge's corniced rim: they fall for
+   * OVER_EDGE.fall seconds (seen, not cut away), then are put back on the piste at (x, z)
+   */
+  | { type: 'over-edge'; x: number; z: number; airborne: boolean; t: number };
 
 export type EnvironmentListener = (e: EnvironmentEvent) => void;
 
@@ -61,6 +66,14 @@ export const RIM_GUARD = { reach: 16, updraft: 30, over: 1.5, drop: 10, back: 6 
 export const RIDGE_GUARD = { reach: 14, updraft: 12, over: 8, drop: 8, back: 6 } as const;
 
 export const CORNICE_STALL = { zone: 18, speed: 1, time: 3 } as const;
+
+/**
+ * (round 9, owner priority 3) going over the ridge's rim is a visible fall, not a cut: the skier keeps
+ * falling (airborne) or wipes out on the flank (grounded) for `fall` s, then the usual relocation puts
+ * them back on the piste RIDGE_GUARD.back m up the course. The same on every difficulty for now (on Hard
+ * an off-edge fall may later end the run, once the edge reads reliably).
+ */
+export const OVER_EDGE = { fall: 1.1 } as const;
 
 /** how far ahead (m) a periodic hazard's telegraph/active transitions are reported */
 export const HAZARD_ALERT_RANGE = 150;
@@ -108,6 +121,8 @@ export class BiomeEnvironment implements PhysicsEnvironment {
   /** seconds the skier has been stalled in the cornice band (CORNICE_STALL), and the last sample time */
   private stall = 0;
   private stallT = 0;
+  /** (round 9) a fall over the ridge's rim in progress: when it ends and where the skier goes back */
+  private overEdge: { at: number; x: number; z: number } | null = null;
 
   /** × hazard effect strength for the game difficulty (HazardSetup.intensity) */
   readonly intensity: number;
@@ -199,6 +214,7 @@ export class BiomeEnvironment implements PhysicsEnvironment {
     this.lastSurface = null;
     this.stall = 0;
     this.stallT = 0;
+    this.overEdge = null;
     this.passed.clear();
   }
 
@@ -319,13 +335,29 @@ export class BiomeEnvironment implements PhysicsEnvironment {
     //    airborne skier back over the ridge; a skier who goes over the rim anyway (grounded past it,
     //    or airborne and well below it) is put back on the piste, crashed, with a cue — the flank is a
     //    long fall into the valley, not a route
+    //    (round 9) …after a fall the player sees (OVER_EDGE): crashed or not, the fall ends on time, so
+    //    nothing on the flank can hold the skier there
+    if (this.overEdge) {
+      if (q.t >= this.overEdge.at && !out.relocate) {
+        out.relocate = { x: this.overEdge.x, z: this.overEdge.z, reason: 'over the cornice' };
+        this.overEdge = null;
+      }
+      return;
+    }
     const rb = this.mountain.beyondRidgeRim(q.x, q.z);
     if (!Number.isNaN(rb) && !q.crashed && !out.relocate) {
       if (!q.grounded && rb > -RIDGE_GUARD.reach) out.airAccelX -= this.mountain.biome.terrain.ridge!.dropSide * RIDGE_GUARD.updraft * smoothstep(-RIDGE_GUARD.reach, 0, rb);
       const rimY = this.mountain.heightAt(this.mountain.ridgeRimX(q.z), q.z);
       if (rb > RIDGE_GUARD.over && (q.grounded || q.y < rimY - RIDGE_GUARD.drop)) {
         const z = q.z - RIDGE_GUARD.back;
-        out.relocate = { x: this.mountain.routeX(z), z, reason: 'over the cornice' };
+        const x = this.mountain.routeX(z);
+        if (OVER_EDGE.fall > 0) {
+          // on the flank: a wipeout where they are; in the air: they keep falling (a crash in mid-air
+          // would put them on the ground far below)
+          if (q.grounded) out.crash = { reason: 'over the cornice', intensity: 1 };
+          this.overEdge = { at: q.t + OVER_EDGE.fall, x, z };
+          this.emit({ type: 'over-edge', x, z, airborne: !q.grounded, t: q.t });
+        } else out.relocate = { x, z, reason: 'over the cornice' };
       }
     }
   }

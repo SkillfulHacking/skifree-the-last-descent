@@ -32,6 +32,7 @@ import { POLE, type SkierInput, type SkierState } from '../../src/physics/SkierP
 import type { BiomeId } from '../../src/world/biome';
 import type { Mountain } from '../../src/world/course';
 import type { YetiAI } from '../../src/yeti/YetiAI';
+import type { SnowballEvent } from '../../src/yeti/Snowballs';
 
 export const POLICIES: Record<string, WhiteoutPolicy> = {
   informed: { lines: 'weather', drifts: 'gap', blizzard: 'brake' },
@@ -134,6 +135,16 @@ export const DIAG: { rows: null | { t: number; z: number; x: number; rx: number;
 export const DODGE: { model: import('../../src/game/simulate').DodgeModel | null } = { model: null };
 export const CHASE_SAMPLER: { fn: null | ((m: Mountain, s: SkierState, yeti: YetiAI, ct: number) => void) } = { fn: null };
 
+/**
+ * (round 9, W-110 dodge oracle) analysis hooks: every snowball event, an input override applied after the
+ * snowball reader, and an early stop (physics time). All null in normal runs.
+ */
+export const ORACLE: {
+  onBall: null | ((e: SnowballEvent, t: number, s: SkierState) => void);
+  override: null | ((s: SkierState, t: number, inp: SkierInput) => SkierInput);
+  stopAt: number | null;
+} = { onBall: null, override: null, stopAt: null };
+
 export function measure(spec: RunSpec): RunResult {
   // (round 3) seed 'CLASSIC': the location's Classic course (the default course); 'DAILY:<date>': that day's Daily
   const c =
@@ -228,7 +239,9 @@ export function measure(spec: RunSpec): RunResult {
     streaming: true,
     environment: env,
     yetiSpeed: yetiSpeedFor(spec.diff, spec.biome),
-    maxTime: spec.len === 'sprint' ? 900 : 2400,
+    maxTime: ORACLE.stopAt ?? (spec.len === 'sprint' ? 900 : 2400),
+    onSnowball: ORACLE.onBall ?? undefined,
+    inputOverride: ORACLE.override ?? undefined,
     snowballs: spec.diff === 'hard',
     dodge: spec.diff === 'hard' && (DODGE.model ?? true),
     trace: (_e, ct, sk, yeti, start) => {

@@ -107,6 +107,7 @@ export class Hud {
     this.yetiBar = el('div', 'fill', bar);
 
     this.weatherPill = el('div', 'hud-weather hidden', this.root);
+    this.windMeter = el('div', 'hud-wind hidden', this.root);
     this.air = el('div', 'hud-air', this.root);
     // (round 7, owner priority 2) the ridge edge's side marker: steady chevrons at the screen edge on the drop side
     this.edge = el('div', 'hud-edge', this.root);
@@ -156,6 +157,32 @@ export class Hud {
     this.weatherPill.classList.toggle('warn', level === 'warn');
     this.weatherPill.classList.toggle('storm', level === 'storm');
     this.weatherPill.textContent = t;
+  }
+
+  private windMeter: HTMLElement;
+  private windText = '';
+  /**
+   * (round 9, owner priority 2) the wind on the skier in a storm front, under the weather pill: five
+   * steady bars (no blinking) for exposure × the front's strength, and "SHELTERED" while the lee takes
+   * a real share of it. null hides it. Writes the DOM only when what it shows changes.
+   */
+  setWind(level: number | null, sheltered = false) {
+    let t = '';
+    if (level !== null) {
+      const q = Math.max(0, Math.min(5, Math.round(level * 5)));
+      t = `WIND ${'▮'.repeat(q)}${'▯'.repeat(5 - q)}${sheltered ? '  SHELTERED' : ''}`;
+    }
+    if (t === this.windText) return;
+    this.windText = t;
+    this.windMeter.classList.toggle('hidden', !t);
+    this.windMeter.classList.toggle('sheltered', sheltered);
+    this.windMeter.classList.toggle('high', level !== null && level >= 0.7);
+    this.windMeter.textContent = t;
+  }
+
+  /** the wind meter's text (tests) */
+  get windMeterText(): string | null {
+    return this.windText || null;
   }
 
   /** the weather pill's text (tests) */

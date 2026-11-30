@@ -272,6 +272,17 @@ export function leeLaneAt(m: ExposureQuery, z: number, side: number): boolean {
  */
 export const CREST_LEE = { main: 0.75 };
 
+/**
+ * (round 9, owner priority 2: teach the lee) 0..1, the share of the front's wind the lee takes away at
+ * (x, z) now: the same term whiteoutExposure applies (the downwind shoulder, LEE.from–LEE.to m off the
+ * racing line), so what the HUD shows is what the physics does.
+ */
+export function leeShelter(m: ExposureQuery, x: number, z: number, t: number, seed: number): number {
+  const f = frontAt(t, seed, leeFront);
+  if (f.s <= 0) return 0;
+  return (hardProfile ? STORM_HARD.shelter : LEE.shelter) * f.s * smoothstep(LEE.from, LEE.to, (x - m.routeX(z)) * f.dir);
+}
+
 export function whiteoutExposure(m: ExposureQuery, x: number, z: number, t?: number, seed?: number): number {
   const seg = (zz: number) => SEGMENT_EXPOSURE[m.profile.segmentAt(zz)] ?? 0.75;
   let base = 0.25 * seg(z - 40) + 0.5 * seg(z) + 0.25 * seg(z + 40);
@@ -310,6 +321,7 @@ export const WHITEOUT_WEATHER: WeatherModel = {
     return out;
   },
   front: (t, seed) => frontAt(t, seed, forecast),
+  shelter: leeShelter,
   setDifficulty: setStormDifficulty,
   hardCoupling: () => (STORM_HARD.on ? { groundSlip: STORM_HARD.groundSlip, skidDrag: STORM_HARD.skidDrag } : null),
   sample(x: number, z: number, t: number, seed: number, out: WeatherSample): WeatherSample {

@@ -96,6 +96,16 @@ export interface SimOptions {
    * with `start` true): the encounter, the time into the chase, the skier and the Yeti
    */
   trace?: (e: Encounter, ct: number, s: SkierState, yeti: YetiAI, start: boolean) => void;
+  /**
+   * (round 9, W-110 analysis) every snowball event as it happens (wind-up, throw, landing, hit), with the
+   * physics time and the skier. Analysis only.
+   */
+  onSnowball?: (e: SnowballEvent, t: number, s: SkierState) => void;
+  /**
+   * (round 9, W-110 analysis) replaces the input after the driver and the snowball reader have run (an
+   * oracle branch's own steering); returning `inp` unchanged leaves the run as it was. Analysis only.
+   */
+  inputOverride?: (s: SkierState, t: number, inp: SkierInput) => SkierInput;
   /** start each chase (default: the canonical hand-off, caveHandoff.ts) — measurement of other hand-offs */
   handoff?: (yeti: YetiAI, spawn: CaveSpawn, e: Encounter) => void;
 }
@@ -189,7 +199,7 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
         }
       }
     }
-    phys.step(inp, PHYS_DT);
+    phys.step(opts.inputOverride ? opts.inputOverride(s, t, inp) : inp, PHYS_DT);
     for (const e of phys.drainEvents()) if (e.type === 'crash' && log) log.push(`${t.toFixed(1)}s z=${s.pos.z.toFixed(0)} ${e.reason}`);
     t += PHYS_DT;
     if (s.pos.z > nextEncCheck) {
@@ -229,6 +239,8 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
         ballEv.length = 0;
         balls.update(PHYS_DT, yeti.pos, s, yeti.phase === 'chase' && !yeti.airborne, ballEv);
         for (const e of ballEv) {
+          opts.onSnowball?.(e, t, s);
+          if (e.type === 'windup') yeti.beginThrow();
           if (e.type !== 'hit' || e.hit === 'miss') continue;
           phys.knock(e.hit === 'direct' ? SNOWBALL.directKeep : SNOWBALL.nearKeep, e.hit === 'direct' ? SNOWBALL.directWobble : SNOWBALL.nearWobble);
           if (log) log.push(`${t.toFixed(1)}s snowball ${e.hit} (${e.distance.toFixed(1)} m)`);

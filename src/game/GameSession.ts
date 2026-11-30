@@ -293,6 +293,8 @@ export class GameSession implements Stage {
 
   // --- per-frame ------------------------------------------------------------------
   frame(dtReal: number, gi: GameplayInput, device: Device) {
+    const pr = this.profile;
+    pr.physMs = pr.physSteps = pr.worldMs = pr.visualsMs = pr.cuesMs = pr.cineMs = 0;
     const dt = Math.min(dtReal, 0.1);
     this.hud.device = device;
     const cavePausable = this.run.phase === 'caveCinematic' && !this.recordsSeenCave;
@@ -320,10 +322,12 @@ export class GameSession implements Stage {
         this.follow.consumeTrauma(100);
         this.audio.setMusicMode('tension');
       } else {
+        const tc = performance.now();
         this.cave.tl.advance(dt);
         this.cave.update(dt);
         this.cave.tl.apply(this.camera, undefined);
         this.applyCineShake(dt);
+        this.profile.cineMs = performance.now() - tc;
       }
       if (this.cave.tl.done) {
         // (W-076, owner's decision 1) watched or skipped, control returns on the follow camera's
@@ -342,12 +346,15 @@ export class GameSession implements Stage {
     } else if (this.run.simulating && !this.intro) {
       this.acc += dt;
       let steps = 0;
+      const t0 = performance.now();
       while (this.acc >= PHYS_DT && steps < 12) {
         this.fixedStep();
         this.acc -= PHYS_DT;
         steps++;
       }
       if (steps === 12) this.acc = 0;
+      this.profile.physMs = performance.now() - t0;
+      this.profile.physSteps = steps;
     } else if (this.run.phase === 'caught' || this.run.phase === 'victory' || this.run.phase === 'results') {
       // physics keeps running for the victory stop; the defeat drives the skier manually
       this.acc += dt;
@@ -356,7 +363,9 @@ export class GameSession implements Stage {
         this.acc -= PHYS_DT;
       }
     }
+    let tv = performance.now();
     this.syncVisuals(dt);
+    this.profile.visualsMs = performance.now() - tv - this.profile.worldMs;
 
     // the ending cinematics can be skipped straight to the results (after a beat)
     if ((this.victory || this.defeat) && !this.resultsSent) {
@@ -384,13 +393,21 @@ export class GameSession implements Stage {
       this.follow.update(dt, this.followTarget(true));
     }
     if (this.sinceLanding >= 0) this.sinceLanding += dt;
+    tv = performance.now();
     this.updatePresence(dt);
     this.updateEdgeWarning(dt);
     this.updateGustWarning();
     this.updateTutorial(dt);
     this.updateHud(dt);
     this.updateAudio(dt);
+    this.profile.cuesMs = performance.now() - tv;
   }
+
+  /**
+   * (round 9, owner priority 6: attribute the remaining slow frames) where the last frame's CPU time
+   * went, and where the run was. Reset at the start of every frame; read by App's slow-frame log.
+   */
+  readonly profile = { physMs: 0, physSteps: 0, worldMs: 0, visualsMs: 0, cuesMs: 0, cineMs: 0 };
 
   recordsSeenCave = false;
   private handoffFrame = false;
@@ -773,6 +790,8 @@ export class GameSession implements Stage {
     const fx = this.world.particles;
     for (const e of this.snowEv) {
       if (e.type === 'windup') {
+        // (round 9, W-110) the same rule as the simulation: a throw costs him a stride
+        ai.beginThrow();
         this.yetiAnim.throwT = 0;
         continue;
       }
@@ -905,7 +924,11 @@ export class GameSession implements Stage {
   /** Biome environment → gameplay events: a hazard passed safely is a HazardSurvived. */
   private listenEnvironment() {
     this.envOff = this.world.environment.listen((e) => {
-      if (e.type === 'hazard-passed') {
+      if (e.type === 'over-edge') {
+        // (round 9, owner priority 3) the fall is seen; BACK ON THE PISTE follows when it ends (relocate)
+        this.hud.caption('[you go over the cornice edge]', 2);
+        this.rumble?.(0.9, 0.6, 500);
+      } else if (e.type === 'hazard-passed') {
         // a squall counts when it was gusting near you; rock when you kept off it
         if (!e.hit && (e.kind !== 'scoured-rock' || !e.entered)) this.reportHazardSurvived(e.kind);
       } else if (e.type === 'hazard-telegraph' || e.type === 'hazard-active' || e.type === 'hazard-hit') {
@@ -1188,7 +1211,9 @@ export class GameSession implements Stage {
 
     const focus = this.run.phase === 'caveCinematic' ? this.world.cave.mouth : this.renderPos;
     this.world.updateOrigin(focus);
+    const tw = performance.now();
     this.world.update(dt, this.time, focus, this.camera.position);
+    this.profile.worldMs = performance.now() - tw;
   }
 
   /** seconds the skier has been upright, grounded and slow enough for the pole prompt */
@@ -1298,21 +1323,33 @@ export class GameSession implements Stage {
     const f = wm.front?.(env.clock, env.seed) ?? null;
     if (!f || !this.run.simulating) {
       this.hud.setWeather(null);
+      this.hud.setWind(null);
       return;
     }
     // (round 4, W-085 / review C R3-C3, F5) the first seconds of control belong to RUN., the leap and the
     // inset: the front's pill and caption wait FRONT_QUIET s (alerts only — the weather itself runs on)
     if (this.run.phase === 'chase' && this.sinceControl < FRONT_QUIET) {
       this.hud.setWeather(null);
+      this.hud.setWind(null);
       return;
     }
     // +X (dir +1) is the skier's left when facing downhill: the arrow points the way the wind pushes
     const arrow = f.dir > 0 ? '←' : '→';
     const side = f.dir > 0 ? 'left' : 'right';
+    // (round 9, owner priority 2: teach the lee) the wind on the skier — the physics' own exposure at the
+    // skier × the front — and whether the lee (the shoulder on the side the wind pushes you) is taking
+    // a real share of it. Shown while a front is up; the lee is named on the pill.
+    const sp = this.phys.s.pos;
+    const shelter = wm.shelter?.(this.world.mountain, sp.x, sp.z, env.clock, env.seed) ?? 0;
+    const sheltered = shelter >= 0.15;
+    if (f.s > 0.05) this.hud.setWind(Math.min(1, (env.lastExposure ?? 1) * f.s), sheltered);
+    else this.hud.setWind(null);
+    if (f.phase === 'storm' || f.phase === 'build') this.updateLeeTeaching(side, sheltered, f.phase);
+    const lee = wm.shelter ? `  SHELTER ${side.toUpperCase()}` : '';
     // (round 7) the Hard build-up shows on the pill too: '▲' stronger, '▲▲' fiercest (not captions alone)
     const bt = this.buildCaptioned === 2 ? '  ▲▲' : this.buildCaptioned === 1 ? '  ▲' : '';
-    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}${bt}`, 'warn');
-    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}${bt}`, 'storm');
+    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}${lee}${bt}`, 'warn');
+    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}${lee}${bt}`, 'storm');
     else if (this.time - this.buildToldAt < BUILD_PILL_S) this.hud.setWeather(this.buildCaptioned === 2 ? 'STORMS FIERCEST  ▲▲' : 'STORMS STRONGER  ▲', 'warn');
     else if (f.phase === 'ease') this.hud.setWeather('CLEARING', 'calm');
     else this.hud.setWeather(null);
@@ -1331,9 +1368,31 @@ export class GameSession implements Stage {
         // (round 3, R2 A N8) the front's warning is taken back as it eases
         this.hud.withdrawCaption((t) => t.startsWith('[a storm front rolls in'));
         this.envCaptionAt.delete('front');
-        this.envCaption('[the storm eases — the view opens up]', 2.2, 'front', CAPTION_PRIORITY.report);
+        // (round 9) leaving shelter: once the storm eases, the open racing line is the faster one again
+        const inLee = (wm.shelter?.(this.world.mountain, sp.x, sp.z, env.clock - 4, env.seed) ?? 0) >= 0.15;
+        this.envCaption(inLee ? '[the storm eases — leave the lee: the racing line is faster again]' : '[the storm eases — the view opens up]', 2.6, 'front', CAPTION_PRIORITY.report);
       }
       this.lastFront.phase = f.phase;
+    }
+  }
+
+  /** (round 9) the lee lesson: told once per run, on the first front, and confirmed once when found */
+  private leeTold = 0;
+  private leeFoundTold = false;
+  private updateLeeTeaching(side: string, sheltered: boolean, phase: string) {
+    if (this.world.biome.id !== 'whiteout') return;
+    // the lesson, once per run, a few seconds into the first front's warning (after its own caption)
+    if (this.leeTold === 0 && phase === 'build') {
+      this.leeTold = this.time;
+      return;
+    }
+    if (this.leeTold > 0 && this.leeTold < 1e9 && this.time - this.leeTold > 3.4) {
+      this.leeTold = 1e9;
+      this.envCaption(`[the ${side} shoulder is the lee: less wind, a longer line — stand up in the gusts]`, 3.4, 'lee', CAPTION_PRIORITY.report);
+    }
+    if (sheltered && !this.leeFoundTold && phase === 'storm') {
+      this.leeFoundTold = true;
+      this.envCaption('[sheltered in the lee — steadier, but slower than the open line]', 2.6, 'lee', CAPTION_PRIORITY.report);
     }
   }
 

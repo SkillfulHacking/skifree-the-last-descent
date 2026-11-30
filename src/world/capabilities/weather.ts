@@ -75,6 +75,11 @@ export interface WeatherModel {
    */
   front?(t: number, seed: number): WeatherFront | null;
   /**
+   * (round 9, owner priority 2) 0..1: how much of the front's wind the ground at (x, z) takes away
+   * (the lee). With `front`; absent = no lee.
+   */
+  shelter?(m: ExposureQuery, x: number, z: number, t: number, seed: number): number;
+  /**
    * Optional (round 8, owner item 1: Hard's extra challenge comes from the weather, not the Yeti): the
    * environment tells the weather which game difficulty it is built for, before any sample. The course's
    * layout never changes with difficulty; only how the weather behaves over time and how hard it blows.
