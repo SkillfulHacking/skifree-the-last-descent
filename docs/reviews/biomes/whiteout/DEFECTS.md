@@ -141,3 +141,19 @@ The statuses below come from the round-7 work and from the focused reviews A, B,
 | W-108 (new) | Pursuit redesign (owner ruling 1, option A) on branch `r7-pursuit`, states mode. B7-7 (chained sprints) and B7-8 (HUD label lag) fixed there | **EXPERIMENTAL, NOT MERGED.** Review B: do not merge. Open there: own pace is flat 16.5 m/s, so terrain and snow don't matter enough (B7-9); Hard peaks 30 m/s (B7-10); the A/B predates round 7's balance and the fixes |
 | W-109 (new) | Human playtest kit (owner ruling 2): consent with separate A/B/C opt-ins, aggregate-only publication, withdrawal and deletion, 18+, screening, neutral questionnaire, facilitator packet, private session sheet, blank results template, ignore rules and a CI guard | **KIT READY; NO SESSIONS RUN.** Review E: all 21 requirements met in substance. No results exist and none are claimed |
 | Gitar r7 | Playtest log: each run's first sample was late; the edge marker flipped sides while fading | **FIXED** with regression tests (c78d661) |
+
+## Round 8 status (focused work only; no six-reviewer round)
+
+These statuses come from simulations, measurements and two blind model reviewers (`round-8/`). They are not human playtests. Previous reviewer scores are unchanged.
+
+| ID | Round-8 change | Status |
+|---|---|---|
+| W-101 / B7-2 | Keyboard tuck loss explained: one gust at about 650 m on the Classic Sprint, and the harness's keyboard drivers lacked the 0.45 s anticipation (`balance/r8/TUCK.md`). Gust stance warning added (`gust_warning`) | **EXPLAINED.** With anticipation the holder wins 12/12 and the tapper wins 10/12 (0.25 s reaction) or 5/12 (0.5 s). Human behaviour unverified until the pilot |
+| W-101 / Hard | Environment-led Whiteout Hard profile `STORM_HARD` (off), tuning and held-out results (`balance/r8/README.md`) | **PROPOSAL ONLY.** Lowers held-out skilled Standard to 58–66 %, but breaks Classic Hard Sprint for a clean, lee-ignoring skier. Owner decision |
+| W-105 | Storm dome and alternate-line markers join the load warm-up (`w105_storm_dome_warmup`). Per-pass inset measurement. Sliced cave cull and step compaction | **LINK TARGET MET:** 0 links over 12 km of Whiteout High with both cinematics (was 3), and 0 over 1.6 km on Alpine and Fjord. **Frame target not met:** 9 frames over 16 ms and one at 36.8 ms, unattributed. Low inset 27.5 % of frame time; not reduced |
+| W-107 | Composition study with cross-sections and sight lines. Crowned corridor (`ridge.crown`). Layouts trough and gorge, isolated with `?layout=`. Two blind reads | **OPEN, BLOCKER.** Gorge 6.5/10, trough 5–5.5/10, production 4/10 and rejected. Next iteration listed in `round-8/art/BLIND_R8.md` |
+| W-108 | Pursuit: terrain-paced ground speed, no stacking, cue consistency; fresh A/B against current legacy (branch `r7-pursuit`) | **EXPERIMENTAL, DO NOT MERGE.** Worse crash recovery on Normal (caught 9 → 25 of 54) and Hard swings. Reviewer B has not verified |
+| W-109 | Pilot protocol (two people, owner-facilitated) and extended playtest log fields | **READY; NO SESSIONS RUN** |
+| W-110 (new) | R7V-24, Whiteout Hard Sprint, production rules: every skilled policy, including a near-perfect snowball reader, is caught at about 1.05 km with 0 crashes | **OPEN.** Cause: Yeti start gap 39 m (others 50–59), the skier's settled pace level with the Yeti's, and direct hits deciding the chase. Remedies listed, none applied |
+| W-103 / E7-2 | RUN. placed once per showing (`runLayout`); its entry scale removed (it grew 4–6 px while showing); behavioural e2e checks size and position over the whole window | **FIXED, end-to-end:** 109 px at UI 100 %, 162 px at 150 %, no movement, no overlap (`round-8/a11y/e2e_a11y.txt`). Human legibility unverified |
+| Sonar r8 | Quality gate: Security Rating C on new code since 70a32a2 | **OPEN, CAUSE UNIDENTIFIED** (the issue list could not be read from the build environment) |

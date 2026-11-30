@@ -1,0 +1,23 @@
+{
+ "biome": "whiteout",
+ "quality": "high",
+ "build": {
+  "gitHead": "70a32a28ec2874a95651bb992baf055db264caed",
+  "srcHash": "3d1d0664028c80e2",
+  "builtAt": "2026-11-30T04:04:20.959Z"
+ },
+ "reachedChase": true,
+ "frames": 40,
+ "framesWithInset": 40,
+ "main": {
+  "msMedian": 12.6,
+  "callsMedian": 845,
+  "trianglesMedian": 4670606
+ },
+ "inset": {
+  "msMedian": 4.7,
+  "callsMedian": 198,
+  "trianglesMedian": 2904179
+ },
+ "insetShareOfFrameMs": 0.272
+}

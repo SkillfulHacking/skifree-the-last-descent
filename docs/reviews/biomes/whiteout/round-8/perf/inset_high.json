@@ -1,0 +1,587 @@
+{
+ "summary": {
+  "biome": "whiteout",
+  "quality": "high",
+  "build": {
+   "gitHead": "70a32a28ec2874a95651bb992baf055db264caed",
+   "srcHash": "3d1d0664028c80e2",
+   "builtAt": "2026-11-30T04:04:20.959Z"
+  },
+  "reachedChase": true,
+  "frames": 40,
+  "framesWithInset": 40,
+  "main": {
+   "msMedian": 12.6,
+   "callsMedian": 845,
+   "trianglesMedian": 4670606
+  },
+  "inset": {
+   "msMedian": 4.7,
+   "callsMedian": 198,
+   "trianglesMedian": 2904179
+  },
+  "insetShareOfFrameMs": 0.272
+ },
+ "rows": [
+  {
+   "z": 1052,
+   "phase": "chase",
+   "main": {
+    "calls": 841,
+    "triangles": 3925769,
+    "ms": 100.59999999962747
+   },
+   "inset": {
+    "calls": 174,
+    "triangles": 2716665,
+    "ms": 11.799999998882413
+   }
+  },
+  {
+   "z": 1054,
+   "phase": "chase",
+   "main": {
+    "calls": 841,
+    "triangles": 3925769,
+    "ms": 24.199999999254942
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 2729721,
+    "ms": 8.300000000745058
+   }
+  },
+  {
+   "z": 1057,
+   "phase": "chase",
+   "main": {
+    "calls": 841,
+    "triangles": 3925769,
+    "ms": 13.699999999254942
+   },
+   "inset": {
+    "calls": 179,
+    "triangles": 2731945,
+    "ms": 4.800000000745058
+   }
+  },
+  {
+   "z": 1060,
+   "phase": "chase",
+   "main": {
+    "calls": 841,
+    "triangles": 3926217,
+    "ms": 10.400000000372529
+   },
+   "inset": {
+    "calls": 179,
+    "triangles": 2731945,
+    "ms": 4
+   }
+  },
+  {
+   "z": 1063,
+   "phase": "chase",
+   "main": {
+    "calls": 846,
+    "triangles": 3980821,
+    "ms": 19.299999998882413
+   },
+   "inset": {
+    "calls": 188,
+    "triangles": 2734297,
+    "ms": 4.300000000745058
+   }
+  },
+  {
+   "z": 1066,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 3973781,
+    "ms": 23.700000001117587
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 2737577,
+    "ms": 6.299999998882413
+   }
+  },
+  {
+   "z": 1069,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 3969605,
+    "ms": 14.900000000372529
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 2737889,
+    "ms": 10.700000001117587
+   }
+  },
+  {
+   "z": 1071,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 3969605,
+    "ms": 18.5
+   },
+   "inset": {
+    "calls": 216,
+    "triangles": 2738143,
+    "ms": 9.300000000745058
+   }
+  },
+  {
+   "z": 1074,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 3969605,
+    "ms": 7
+   },
+   "inset": {
+    "calls": 287,
+    "triangles": 2740139,
+    "ms": 2.900000000372529
+   }
+  },
+  {
+   "z": 1077,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 3970053,
+    "ms": 10.699999999254942
+   },
+   "inset": {
+    "calls": 294,
+    "triangles": 2731651,
+    "ms": 8.800000000745058
+   }
+  },
+  {
+   "z": 1080,
+   "phase": "chase",
+   "main": {
+    "calls": 843,
+    "triangles": 3916117,
+    "ms": 15.300000000745058
+   },
+   "inset": {
+    "calls": 294,
+    "triangles": 2731651,
+    "ms": 4.599999999627471
+   }
+  },
+  {
+   "z": 1083,
+   "phase": "chase",
+   "main": {
+    "calls": 843,
+    "triangles": 3916117,
+    "ms": 7.700000001117587
+   },
+   "inset": {
+    "calls": 292,
+    "triangles": 2731647,
+    "ms": 5.799999998882413
+   }
+  },
+  {
+   "z": 1086,
+   "phase": "chase",
+   "main": {
+    "calls": 840,
+    "triangles": 3914537,
+    "ms": 15
+   },
+   "inset": {
+    "calls": 291,
+    "triangles": 2730999,
+    "ms": 4.900000000372529
+   }
+  },
+  {
+   "z": 1089,
+   "phase": "chase",
+   "main": {
+    "calls": 840,
+    "triangles": 3914537,
+    "ms": 9.899999998509884
+   },
+   "inset": {
+    "calls": 292,
+    "triangles": 2732719,
+    "ms": 3.400000000372529
+   }
+  },
+  {
+   "z": 1092,
+   "phase": "chase",
+   "main": {
+    "calls": 839,
+    "triangles": 3912489,
+    "ms": 14.399999998509884
+   },
+   "inset": {
+    "calls": 290,
+    "triangles": 2732003,
+    "ms": 4.5
+   }
+  },
+  {
+   "z": 1095,
+   "phase": "chase",
+   "main": {
+    "calls": 838,
+    "triangles": 3910185,
+    "ms": 12.299999998882413
+   },
+   "inset": {
+    "calls": 290,
+    "triangles": 2725367,
+    "ms": 4.700000001117587
+   }
+  },
+  {
+   "z": 1098,
+   "phase": "chase",
+   "main": {
+    "calls": 838,
+    "triangles": 3910185,
+    "ms": 16.5
+   },
+   "inset": {
+    "calls": 287,
+    "triangles": 2712727,
+    "ms": 6.599999999627471
+   }
+  },
+  {
+   "z": 1101,
+   "phase": "chase",
+   "main": {
+    "calls": 843,
+    "triangles": 4437223,
+    "ms": 13.900000000372529
+   },
+   "inset": {
+    "calls": 282,
+    "triangles": 2714565,
+    "ms": 6.400000000372529
+   }
+  },
+  {
+   "z": 1104,
+   "phase": "chase",
+   "main": {
+    "calls": 847,
+    "triangles": 5182481,
+    "ms": 14.400000000372529
+   },
+   "inset": {
+    "calls": 283,
+    "triangles": 2735029,
+    "ms": 4.099999999627471
+   }
+  },
+  {
+   "z": 1107,
+   "phase": "chase",
+   "main": {
+    "calls": 846,
+    "triangles": 5180433,
+    "ms": 12
+   },
+   "inset": {
+    "calls": 281,
+    "triangles": 2732341,
+    "ms": 3.299999998882413
+   }
+  },
+  {
+   "z": 1110,
+   "phase": "chase",
+   "main": {
+    "calls": 846,
+    "triangles": 5186833,
+    "ms": 6.200000001117587
+   },
+   "inset": {
+    "calls": 282,
+    "triangles": 2904179,
+    "ms": 4
+   }
+  },
+  {
+   "z": 1113,
+   "phase": "chase",
+   "main": {
+    "calls": 855,
+    "triangles": 5193249,
+    "ms": 12.599999999627471
+   },
+   "inset": {
+    "calls": 291,
+    "triangles": 2904195,
+    "ms": 6
+   }
+  },
+  {
+   "z": 1116,
+   "phase": "chase",
+   "main": {
+    "calls": 852,
+    "triangles": 5088470,
+    "ms": 9.699999999254942
+   },
+   "inset": {
+    "calls": 239,
+    "triangles": 3033789,
+    "ms": 2.700000001117587
+   }
+  },
+  {
+   "z": 1119,
+   "phase": "chase",
+   "main": {
+    "calls": 855,
+    "triangles": 5143558,
+    "ms": 12.900000000372529
+   },
+   "inset": {
+    "calls": 198,
+    "triangles": 3124857,
+    "ms": 3.899999998509884
+   }
+  },
+  {
+   "z": 1123,
+   "phase": "chase",
+   "main": {
+    "calls": 853,
+    "triangles": 5145598,
+    "ms": 15.800000000745058
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 3122361,
+    "ms": 7.5
+   }
+  },
+  {
+   "z": 1126,
+   "phase": "chase",
+   "main": {
+    "calls": 852,
+    "triangles": 5140774,
+    "ms": 11.800000000745058
+   },
+   "inset": {
+    "calls": 192,
+    "triangles": 3124409,
+    "ms": 8.400000000372529
+   }
+  },
+  {
+   "z": 1129,
+   "phase": "chase",
+   "main": {
+    "calls": 850,
+    "triangles": 5144894,
+    "ms": 10.399999998509884
+   },
+   "inset": {
+    "calls": 193,
+    "triangles": 3195341,
+    "ms": 5.700000001117587
+   }
+  },
+  {
+   "z": 1132,
+   "phase": "chase",
+   "main": {
+    "calls": 849,
+    "triangles": 5136190,
+    "ms": 9.599999999627471
+   },
+   "inset": {
+    "calls": 193,
+    "triangles": 3195341,
+    "ms": 3.800000000745058
+   }
+  },
+  {
+   "z": 1135,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 5056738,
+    "ms": 12.699999999254942
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 3307761,
+    "ms": 5.400000000372529
+   }
+  },
+  {
+   "z": 1138,
+   "phase": "chase",
+   "main": {
+    "calls": 845,
+    "triangles": 5056738,
+    "ms": 7.199999999254942
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 3342749,
+    "ms": 2.400000000372529
+   }
+  },
+  {
+   "z": 1141,
+   "phase": "chase",
+   "main": {
+    "calls": 852,
+    "triangles": 5032994,
+    "ms": 13
+   },
+   "inset": {
+    "calls": 196,
+    "triangles": 3481361,
+    "ms": 3.199999999254942
+   }
+  },
+  {
+   "z": 1144,
+   "phase": "chase",
+   "main": {
+    "calls": 856,
+    "triangles": 5000456,
+    "ms": 8.900000000372529
+   },
+   "inset": {
+    "calls": 196,
+    "triangles": 3609201,
+    "ms": 2.400000000372529
+   }
+  },
+  {
+   "z": 1147,
+   "phase": "chase",
+   "main": {
+    "calls": 850,
+    "triangles": 4858294,
+    "ms": 10.699999999254942
+   },
+   "inset": {
+    "calls": 200,
+    "triangles": 3719525,
+    "ms": 3.099999999627471
+   }
+  },
+  {
+   "z": 1150,
+   "phase": "chase",
+   "main": {
+    "calls": 841,
+    "triangles": 4676014,
+    "ms": 8.800000000745058
+   },
+   "inset": {
+    "calls": 199,
+    "triangles": 3837521,
+    "ms": 4.099999999627471
+   }
+  },
+  {
+   "z": 1153,
+   "phase": "chase",
+   "main": {
+    "calls": 842,
+    "triangles": 4680206,
+    "ms": 9.199999999254942
+   },
+   "inset": {
+    "calls": 201,
+    "triangles": 3837525,
+    "ms": 2.700000001117587
+   }
+  },
+  {
+   "z": 1156,
+   "phase": "chase",
+   "main": {
+    "calls": 842,
+    "triangles": 4680206,
+    "ms": 23.59999999962747
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 3833025,
+    "ms": 6
+   }
+  },
+  {
+   "z": 1159,
+   "phase": "chase",
+   "main": {
+    "calls": 839,
+    "triangles": 4631006,
+    "ms": 11.099999999627471
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 3833025,
+    "ms": 5.600000001490116
+   }
+  },
+  {
+   "z": 1162,
+   "phase": "chase",
+   "main": {
+    "calls": 842,
+    "triangles": 4670606,
+    "ms": 9.200000001117587
+   },
+   "inset": {
+    "calls": 196,
+    "triangles": 3832385,
+    "ms": 2.699999999254942
+   }
+  },
+  {
+   "z": 1165,
+   "phase": "chase",
+   "main": {
+    "calls": 841,
+    "triangles": 4668558,
+    "ms": 11.900000000372529
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 3832765,
+    "ms": 4.099999999627471
+   }
+  },
+  {
+   "z": 1169,
+   "phase": "chase",
+   "main": {
+    "calls": 849,
+    "triangles": 5203476,
+    "ms": 16.5
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 3832765,
+    "ms": 6.299999998882413
+   }
+  }
+ ]
+}
