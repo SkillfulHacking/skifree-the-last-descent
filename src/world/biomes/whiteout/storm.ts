@@ -77,6 +77,28 @@ interface Front {
   dir: number;
 }
 
+/**
+ * (round 8, owner item 1: "Whiteout Hard is too easy for its expert weather reader on fresh courses;
+ * evaluate Hard-specific environmental challenge, not a higher chase speed") on Hard, the storms last
+ * longer and the clear windows are shorter; the open crest takes a stronger crosswind (side-slip and its
+ * skid drag) and the lee shoulder shelters more, so reading the wind and taking the lee pays. Measured in
+ * balance/r8/README.md. The layout (cells, drift rows, the line) is the same on every difficulty.
+ */
+// (round 8: a PROPOSAL, off. Measured candidate B6; with it the Whiteout Classic Hard courses are won only by a
+// player who takes the lee in the storms — an owner decision; balance/r8/README.md)
+export const STORM_HARD = { on: false as boolean, storm: [45, 68] as [number, number], clear: [18, 40] as [number, number], groundSlip: 0.09, skidDrag: 0.0034, shelter: 0.7 };
+let hardProfile = false;
+/** the active difficulty's storm profile (set by the environment through WHITEOUT_WEATHER.setDifficulty) */
+export function setStormDifficulty(d: 'relaxed' | 'normal' | 'hard'): void {
+  const h = d === 'hard' && STORM_HARD.on;
+  if (h === hardProfile) return;
+  hardProfile = h;
+  cache.clear();
+}
+export function stormHardActive(): boolean {
+  return hardProfile;
+}
+
 const cache = new Map<number, Front[]>();
 
 function fronts(seed: number, upTo: number): Front[] {
@@ -93,8 +115,10 @@ function fronts(seed: number, upTo: number): Front[] {
     const r2 = hash2(k, 12, seed);
     const r3 = hash2(k, 13, seed);
     const ty = FRONT_TYPES[frontType(k, seed)];
-    const clear = k === 0 ? FRONT.calmStart : (FRONT.clear[0] + (FRONT.clear[1] - FRONT.clear[0]) * r1) * ty.clear;
-    const storm = (FRONT.storm[0] + (FRONT.storm[1] - FRONT.storm[0]) * r2) * ty.storm;
+    const CL = hardProfile ? STORM_HARD.clear : FRONT.clear;
+    const ST = hardProfile ? STORM_HARD.storm : FRONT.storm;
+    const clear = k === 0 ? FRONT.calmStart : (CL[0] + (CL[1] - CL[0]) * r1) * ty.clear;
+    const storm = (ST[0] + (ST[1] - ST[0]) * r2) * ty.storm;
     const c = t0 + clear;
     const b = c + FRONT.build;
     const st = b + storm;
@@ -253,7 +277,7 @@ export function whiteoutExposure(m: ExposureQuery, x: number, z: number, t?: num
   let base = 0.25 * seg(z - 40) + 0.5 * seg(z) + 0.25 * seg(z + 40);
   if (t !== undefined && seed !== undefined) {
     const f = frontAt(t, seed, leeFront);
-    if (f.s > 0) base *= 1 - LEE.shelter * f.s * smoothstep(LEE.from, LEE.to, (x - m.routeX(z)) * f.dir);
+    if (f.s > 0) base *= 1 - (hardProfile ? STORM_HARD.shelter : LEE.shelter) * f.s * smoothstep(LEE.from, LEE.to, (x - m.routeX(z)) * f.dir);
   }
   // the fast alternate lines run over the open crest: fully exposed. (W-080) Where one runs, the main
   // line keeps below the crest, in its lee: it takes CREST_LEE.main of the segment's exposure — the
@@ -271,7 +295,7 @@ const W = { calm: 2.5, storm: 12.5, along: 1.2 } as const;
 
 export const WHITEOUT_WEATHER: WeatherModel = {
   id: 'whiteout',
-  coupling: { airborne: 0.13, balance: 0.4, headwind: { relaxed: 0.0002, normal: 0.001, hard: 0.001 }, groundSlip: 0.075, skidDrag: 0.0028 },
+  coupling: { airborne: 0.13, balance: 0.4, headwind: { relaxed: 0.0002, normal: 0.001, hard: 0.001 }, groundSlip: 0.075, skidDrag: 0.0028, },
   exposure: whiteoutExposure,
   // the lee shoulders either side of the racing line stay free of rock and trees on exposed ground
   clearZones(m, z0, z1) {
@@ -286,6 +310,8 @@ export const WHITEOUT_WEATHER: WeatherModel = {
     return out;
   },
   front: (t, seed) => frontAt(t, seed, forecast),
+  setDifficulty: setStormDifficulty,
+  hardCoupling: () => (STORM_HARD.on ? { groundSlip: STORM_HARD.groundSlip, skidDrag: STORM_HARD.skidDrag } : null),
   sample(x: number, z: number, t: number, seed: number, out: WeatherSample): WeatherSample {
     const f = frontAt(t, seed, scratch);
     const s = f.s;

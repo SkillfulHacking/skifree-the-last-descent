@@ -76,7 +76,16 @@ const res = await p.evaluate(
       for (const p of s.renderer.info.programs ?? []) {
         if (seenIds.has(p.id)) continue;
         seenIds.add(p.id);
-        links.push({ km: +(z() / 1000).toFixed(2), name: p.name || String(p.cacheKey).slice(0, 48).replace(/\s+/g, ' '), relink: seenKeys.has(p.cacheKey), key: String(p.cacheKey).slice(0, 400) });
+        // (round 8) which scene objects use the new program (material type, object and parent names)
+        const users = [];
+        s.world?.()?.scene?.traverse?.((o) => {
+          const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+          for (const mt of mats) {
+            const pr = s.renderer.properties?.get?.(mt)?.currentProgram;
+            if (pr && pr.id === p.id && users.length < 6) users.push(`${mt.type}${mt.name ? "(" + mt.name + ")" : ""}:${o.name || o.type}[${o.geometry?.type ?? ""} ${o.geometry?.attributes?.position?.count ?? ""}v${o.isInstancedMesh ? " inst" + o.count : ""}${mt.vertexColors ? " vc" : ""}${mt.flatShading ? " flat" : ""}${o.receiveShadow ? " rs" : ""}${o.castShadow ? " cs" : ""}${mt.transparent ? " tr" : ""}]<${o.parent?.name || o.parent?.type || ""}`);
+          }
+        });
+        links.push({ km: +(z() / 1000).toFixed(2), name: p.name || String(p.cacheKey).slice(0, 48).replace(/\s+/g, ' '), relink: seenKeys.has(p.cacheKey), key: String(p.cacheKey).slice(0, 400), users });
         seenKeys.add(p.cacheKey);
       }
     };

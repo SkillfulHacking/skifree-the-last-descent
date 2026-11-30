@@ -246,6 +246,30 @@ export class Environment {
   private readonly flakeBase: number;
   private readonly falloffBase: number;
   private stormDome: THREE.Mesh | null = null;
+  private makeStormDome(): THREE.Mesh {
+    const m = new THREE.MeshBasicMaterial({ color: this.fog.color.clone(), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false });
+    this.stormDome = new THREE.Mesh(new THREE.SphereGeometry(1100, 24, 12), m);
+    this.stormDome.renderOrder = 5;
+    this.stormDome.name = 'storm-dome';
+    this.stormDome.frustumCulled = false;
+    this.stormDome.visible = false;
+    this.scene.add(this.stormDome);
+    return this.stormDome;
+  }
+  /**
+   * (round 8, W-105: the dome was made at the first storm, so its program linked mid-run, 0.29 km into a
+   * Whiteout run) a location with storm fronts makes it at load (World.showAllForWarmup); it is shown for the warm-up compile only
+   * (the next weather update sets its visibility from the storm)
+   */
+  warmupStormDome(): void {
+    (this.stormDome ?? this.makeStormDome()).visible = true;
+    this.domeWarm = true;
+  }
+  private domeWarm = false;
+  /** the dome, if made (tests and the W-105 warm-up check) */
+  get stormDomeMesh(): THREE.Mesh | null {
+    return this.stormDome;
+  }
 
   /** storm (0..1) dims the sun and the sky light (Whiteout fronts); 0 leaves every light at its base */
   private applyLight() {
@@ -284,6 +308,11 @@ export class Environment {
    * at their original values.
    */
   applyWeather(visibility: number, snowfall: number, storm = 0) {
+    if (this.domeWarm && this.stormDome) {
+      // (round 8, W-105) the first update after the warm-up compile hides the dome again unless a storm is up
+      this.domeWarm = false;
+      this.stormDome.visible = storm > 0.002 && !this.stormDome.userData.debugHidden;
+    }
     if (visibility !== this.weatherFog) {
       this.weatherFog = visibility;
       this.fog.density = this.fogDensityFor(visibility, this.fogBoost);
@@ -297,14 +326,7 @@ export class Environment {
       this.storm = storm;
       this.fog.color.copy(this.fogClear).lerp(STORM_GREY, 0.85 * storm);
       if (this.gloomK > 0) this.fog.color.lerp(GLOOM, 0.8 * this.gloomK);
-      if (!this.stormDome && storm > 0) {
-        const m = new THREE.MeshBasicMaterial({ color: this.fog.color.clone(), side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false });
-        this.stormDome = new THREE.Mesh(new THREE.SphereGeometry(1100, 24, 12), m);
-        this.stormDome.renderOrder = 5;
-        this.stormDome.name = 'storm-dome';
-        this.stormDome.frustumCulled = false;
-        this.scene.add(this.stormDome);
-      }
+      if (!this.stormDome && storm > 0) this.makeStormDome();
       if (this.stormDome) {
         const m = this.stormDome.material as THREE.MeshBasicMaterial;
         // (round 3, R2 A N1) the dome must display as the fogged ground does at the horizon: the

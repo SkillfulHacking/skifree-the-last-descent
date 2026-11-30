@@ -121,6 +121,8 @@ export class BiomeEnvironment implements PhysicsEnvironment {
   private readonly meanWind: number;
   /** the wind exposure (0..1) at the last sampled point (1 when the model has none) */
   lastExposure = 1;
+  /** (round 8) the weather coupling's Hard overrides, on Hard */
+  private readonly hardWeather: { groundSlip?: number; skidDrag?: number } | null;
   /** this course's headwind drag coefficient (0 = none; WeatherCoupling.headwind) */
   readonly headwind: number;
 
@@ -130,6 +132,9 @@ export class BiomeEnvironment implements PhysicsEnvironment {
     opts: { difficulty?: GameDifficulty; /** leave the headwind out (to measure the other mechanics alone) */ headwind?: boolean } = {},
   ) {
     this.caps = capabilitiesOf(mountain.biome);
+    // (round 8) the weather's per-difficulty behaviour, set before anything samples it
+    this.caps.weather.setDifficulty?.(opts.difficulty ?? 'normal');
+    this.hardWeather = opts.difficulty === 'hard' ? (this.caps.weather.hardCoupling?.() ?? null) : null;
     const long = !Number.isFinite(mountain.finishZ) || mountain.finishZ >= 20000;
     this.intensity = (this.caps.hazards.intensity?.[opts.difficulty ?? 'normal'] ?? 1) * (long ? (this.caps.hazards.longCourse ?? 1) : 1);
     const b = this.caps.hazards.builds;
@@ -267,7 +272,7 @@ export class BiomeEnvironment implements PhysicsEnvironment {
     out.airAccelX = q.grounded ? 0 : cpl.airborne * wx + push;
     out.airAccelZ = q.grounded ? 0 : cpl.airborne * wz;
     // the crosswind on open, wind-scoured snow (W-014): exposure is already folded into wx/wz
-    const gs = cpl.groundSlip ?? 0;
+    const gs = this.hardWeather?.groundSlip ?? cpl.groundSlip ?? 0;
     if (gs > 0 && q.grounded && !q.crashed) {
       const k = gs * (2 - S.grip);
       const sx = Math.max(-2.2, Math.min(2.2, k * wwx));
@@ -279,7 +284,8 @@ export class BiomeEnvironment implements PhysicsEnvironment {
       // so a skier who rises onto their edges in an exposed crosswind pays less than one still tucked;
       // normalised so a full tuck pays what it always did)
       const take = (1 + SLIP_EDGE.tuck * (q.tuck ?? 1)) / (1 + SLIP_EDGE.tuck);
-      if (cpl.skidDrag) S.dragAdd += cpl.skidDrag * Math.abs(sx) * smoothstep(0.86, 1, this.lastExposure) * this.intensityAt(q.z) * take;
+      const skid = this.hardWeather?.skidDrag ?? cpl.skidDrag;
+      if (skid) S.dragAdd += skid * Math.abs(sx) * smoothstep(0.86, 1, this.lastExposure) * this.intensityAt(q.z) * take;
     }
     out.groundSlipX = q.grounded && !q.crashed ? px : 0;
     out.groundSlipZ = q.grounded && !q.crashed ? pz : 0;

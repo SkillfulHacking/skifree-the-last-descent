@@ -53,6 +53,7 @@ export interface WeatherCoupling {
    * hard pack is fast in fair weather and slow in a storm (the sheltered line's case). 0 = none.
    */
   skidDrag?: number;
+
 }
 
 export interface WeatherModel {
@@ -73,6 +74,14 @@ export interface WeatherModel {
    * right, toward +X) and the intensity. Null/absent: no fronts.
    */
   front?(t: number, seed: number): WeatherFront | null;
+  /**
+   * Optional (round 8, owner item 1: Hard's extra challenge comes from the weather, not the Yeti): the
+   * environment tells the weather which game difficulty it is built for, before any sample. The course's
+   * layout never changes with difficulty; only how the weather behaves over time and how hard it blows.
+   */
+  setDifficulty?(d: 'relaxed' | 'normal' | 'hard'): void;
+  /** (round 8) Hard's overrides of the crosswind side-slip and its skid drag, when a Hard weather profile is on */
+  hardCoupling?(): { groundSlip?: number; skidDrag?: number } | null;
   /**
    * Optional: ground the obstacle field keeps free of rock and trees between z0 and z1 because the
    * weather asks the skier to ski there (Whiteout: the lee shoulders either side of the racing line).

@@ -30,9 +30,10 @@ import { Cave, Footprints, StoryProps } from '../world/Cave';
 import { Particles } from '../fx/Particles';
 import { SkiTracks } from '../fx/SkiTracks';
 import { StartArea } from '../world/StartArea';
-import { AltMarkers } from '../world/Markers';
+import { AltMarkers, altMarkersWarmupProbe } from '../world/Markers';
 import { buildMountain, courseId, worldSeed, type CourseConfig } from './CourseConfig';
 import type { Biome } from '../world/biome';
+import { capabilitiesOf } from '../world/capabilities';
 import { BiomeEnvironment } from '../world/capabilities/environment';
 import { makeWeatherSample } from '../world/capabilities/weather';
 import { frameBudget } from '../core/frameBudget';
@@ -110,6 +111,8 @@ export class World {
   /** refuges being built in time slices */
   private lodgeJobs = new Map<number, Generator<void, RefugeView, void>>();
   private markers = new Map<number, AltMarkers>();
+  /** (round 8, W-105) the alt markers' warm-up probe: in the scene for the load compile and render only */
+  private markerProbe: THREE.InstancedMesh | null = null;
   /** the encounter the session cares about now (set by GameSession) */
   focusEncounter: Encounter | null = null;
   private streamZ = -Infinity;
@@ -497,6 +500,15 @@ export class World {
     this.hazardViews.warmup();
     // the location's weather layers that are hidden in fair weather (W-086)
     this.scenery?.warmup?.();
+    // (round 8, W-105) and the storm dome, where the weather has fronts
+    if (capabilitiesOf(this.biome).weather.front) this.env.warmupStormDome();
+    // (round 8, W-105) and the alternate lines' instanced markers (removed again on the next update)
+    if (this.markerProbe) this.markerProbe.visible = true;
+    else {
+      this.markerProbe = altMarkersWarmupProbe();
+      this.markerProbe.position.set(this.mountain.routeX(0), this.mountain.heightAt(this.mountain.routeX(0), 0), 0);
+      this.scene.add(this.markerProbe);
+    }
   }
 
   /** frames each streaming consumer has waited with work pending (starvation guard) */
@@ -588,6 +600,8 @@ export class World {
   }
 
   update(dt: number, time: number, focus: THREE.Vector3, camPos: THREE.Vector3, streamBudgetMs: number = STREAM_BUDGET_MS) {
+    // (round 8, W-105) the warm-up probe is hidden after the load compile (kept: its program stays linked)
+    if (this.markerProbe?.visible) this.markerProbe.visible = false;
     this.frameTime = time;
     frameBudget.begin(streamBudgetMs);
     try {
@@ -687,6 +701,8 @@ export class World {
     for (const c of this.lodges.values()) c.dispose();
     this.lodges.clear();
     for (const mk of this.markers.values()) mk.dispose();
+    this.markerProbe?.dispose();
+    this.markerProbe = null;
     this.markers.clear();
     this.terrain.dispose();
     this.vegetation.dispose();
