@@ -4,13 +4,26 @@
  */
 import * as THREE from 'three';
 import type { Encounter, Sighting } from '../world/course';
-import { DIFFICULTY } from './CourseConfig';
+import { yetiSpeedFor } from './CourseConfig';
 import { capabilitiesOf } from '../world/capabilities';
 
 /** style points for discovering a scenic viewpoint (they sit outside the chases: exploring is free) */
 export const VIEWPOINT_POINTS = 500;
 /** soft (location) caption priorities: a higher one replaces a lower one still on screen */
 export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
+/**
+ * (round 7, owner priority 2) the ridge edge warning, through several channels so a storm never leaves the
+ * player with captions alone: HUD chevrons on the drop side, an updraft sound from the rim, a rumble tick
+ * (vibration setting) and a caption (captions setting). It starts `far` m from the rim in a full storm
+ * (`clearFar` m in clear weather, where the rim is in plain view), full at `near` m.
+ */
+/** (round 7) how long the weather pill shows a Hard build-up step when no front is on (s) */
+export const BUILD_PILL_S = 6;
+/** (round 7, E7-1) the phases in which the caption is kept off the projected skier */
+export const CAPTION_FOLLOW_PHASES: ReadonlySet<string> = new Set(['learn', 'free', 'foreshadow', 'chase']);
+/** (round 8) the gust stance warning: how far ahead (s) and how often its sound may repeat (s) */
+export const GUST_WARN = { lead: 2.2, soundEvery: 4 } as const;
+export const EDGE_WARN = { far: 22, clearFar: 9, near: 4, soundEvery: 2.2, captionEvery: 20 } as const;
 /** style points for clearing a Fjord gap jump (× the multiplier) */
 export const GAP_POINTS = { cleared: 150, clean: 300 } as const;
 import { PHYS_DT, SkierPhysics, type SkierEvent, type SkierInput, DRIFT_MIN_SPEED, poleEffect } from '../physics/SkierPhysics';
@@ -19,9 +32,14 @@ import { RunState } from './RunState';
 import { FollowCamera } from '../camera/FollowCamera';
 import { CaveCinematic } from '../cinematic/CaveCinematic';
 import { DefeatCinematic, VictoryCinematic } from '../cinematic/EndCinematics';
-import { Timeline, ease, pose } from '../cinematic/Timeline';
+import { Timeline, ease, pose, type CamPose } from '../cinematic/Timeline';
+import { ChasePresence, type PresenceCue } from '../yeti/presence';
 import { autopilotInput, type AutopilotStyle } from '../debug/autopilot';
 import { clamp, damp, smoothstep, wrapAngle } from '../core/rng';
+import { victorySteer } from './victorySteer';
+import { blizzardPushDir } from '../world/biomes/whiteout/hazards';
+import type { HazardInstance } from '../world/hazards/hazard';
+import { gustWarningDue } from './gustWarning';
 import type { SkierPose, YetiAnimState, YetiMode, AudioFrameState } from '../core/types';
 import type { World } from './World';
 import type { SkierModel } from '../player/SkierModel';
@@ -63,6 +81,9 @@ export interface SessionHooks {
   onResults(stats: RunStats, won: boolean): void;
   onPauseRequest(): void;
 }
+
+/** (round 4, W-085) seconds after control returns before a storm front's pill and caption show */
+export const FRONT_QUIET = 3;
 
 export class GameSession implements Stage {
   readonly phys: SkierPhysics;
@@ -120,6 +141,7 @@ export class GameSession implements Stage {
   // --- gameplay events (achievements / statistics; see events.ts) ---------------------------
   /** Gameplay event bus of this run. Subscribe before the first frame (RunStarted is emitted on the first simulated step). */
   readonly events: EventBus;
+  private readonly tmpHead = new THREE.Vector3();
   private telemetry: RunTelemetry;
   private runStartedSent = false;
   private runFinishedSent = false;
@@ -190,6 +212,24 @@ export class GameSession implements Stage {
     this.follow.addTrauma(amount * this.settings.cameraShake);
   }
 
+  gameplayPose(): CamPose {
+    // exactly the pose finishCave's snap gives the first controllable frame (W-076, decision 1)
+    const c = this.camera;
+    const pos = c.position.clone();
+    const quat = c.quaternion.clone();
+    const fov = c.fov;
+    const held = this.follow.lookBack;
+    this.follow.lookBack = 0;
+    this.follow.snap(this.followTarget());
+    this.follow.lookBack = held;
+    const out: CamPose = { pos: c.position.clone(), look: this.follow.lookTarget.clone(), fov: c.fov };
+    c.position.copy(pos);
+    c.quaternion.copy(quat);
+    c.fov = fov;
+    c.updateProjectionMatrix();
+    return out;
+  }
+
   setYetiMode(m: YetiMode) {
     if (this.yetiAnim.mode !== m) {
       this.yetiAnim.mode = m;
@@ -230,7 +270,11 @@ export class GameSession implements Stage {
     const fp = new THREE.Vector3();
     const fl = new THREE.Vector3();
     this.follow.idealPose(this.followTarget(), fp, fl);
-    tl.shot({ start: 0, end: 4.2, from: () => pose(P.clone().add(new THREE.Vector3(18, 9, 22)), P.clone().add(new THREE.Vector3(0, 1.2, 0)), 46), via: () => pose(P.clone().add(new THREE.Vector3(10, 4, -8)), P.clone().add(new THREE.Vector3(0, 1.4, 4)), 52), to: () => pose(fp, fl, 64), easing: ease.inOutCubic });
+    tl.shot({ start: 0, end: 4.2, from: () => pose(P.clone().add(new THREE.Vector3(18, 9, 22)), P.clone().add(new THREE.Vector3(0, 1.2, 0)), 46), via: () => pose(P.clone().add(new THREE.Vector3(10, 4, -8)), P.clone().add(new THREE.Vector3(0, 1.4, 4)), 52), to: () => pose(fp, fl, 64), easing: ease.inOutCubic, when: () => !this.settings.reduceCameraMotion });
+    // (round 4, W-088 / review E F3) Reduce Camera Motion: no crane — the establishing view held, then one
+    // cut to the gameplay camera (read as it plays, like the cave's turn)
+    tl.shot({ start: 0, end: 2.6, from: () => pose(P.clone().add(new THREE.Vector3(18, 9, 22)), P.clone().add(new THREE.Vector3(0, 1.2, 0)), 46), to: () => pose(P.clone().add(new THREE.Vector3(18, 9, 22)), P.clone().add(new THREE.Vector3(0, 1.2, 0)), 46), when: () => this.settings.reduceCameraMotion });
+    tl.shot({ start: 2.6, end: 4.2, from: () => pose(fp, fl, 64), to: () => pose(fp, fl, 64), when: () => this.settings.reduceCameraMotion });
     const goal = this.endless ? 'Survive as far as you can. Bank your run at the refuges.' : `Reach the ${this.world.finishDef.goal ?? 'resort'}, ${(this.world.mountain.finishZ / 1000).toFixed(0)} km down the mountain.`;
     tl.at(0.2, () => this.hud.title('THE LAST DESCENT', goal, 'intro notice', 3.4));
     tl.at(4.2, () => {});
@@ -249,6 +293,8 @@ export class GameSession implements Stage {
 
   // --- per-frame ------------------------------------------------------------------
   frame(dtReal: number, gi: GameplayInput, device: Device) {
+    const pr = this.profile;
+    pr.physMs = pr.physSteps = pr.worldMs = pr.visualsMs = pr.cuesMs = pr.cineMs = 0;
     const dt = Math.min(dtReal, 0.1);
     this.hud.device = device;
     const cavePausable = this.run.phase === 'caveCinematic' && !this.recordsSeenCave;
@@ -276,12 +322,16 @@ export class GameSession implements Stage {
         this.follow.consumeTrauma(100);
         this.audio.setMusicMode('tension');
       } else {
+        const tc = performance.now();
         this.cave.tl.advance(dt);
         this.cave.update(dt);
         this.cave.tl.apply(this.camera, undefined);
         this.applyCineShake(dt);
+        this.profile.cineMs = performance.now() - tc;
       }
       if (this.cave.tl.done) {
+        // (W-076, owner's decision 1) watched or skipped, control returns on the follow camera's
+        // forward view: the cinematic's last beat swings round to exactly that pose (CaveCinematic)
         this.finishCave();
         // the cinematic already moved the Yeti this frame: start simulating next frame (C13)
         this.handoffFrame = true;
@@ -296,12 +346,15 @@ export class GameSession implements Stage {
     } else if (this.run.simulating && !this.intro) {
       this.acc += dt;
       let steps = 0;
+      const t0 = performance.now();
       while (this.acc >= PHYS_DT && steps < 12) {
         this.fixedStep();
         this.acc -= PHYS_DT;
         steps++;
       }
       if (steps === 12) this.acc = 0;
+      this.profile.physMs = performance.now() - t0;
+      this.profile.physSteps = steps;
     } else if (this.run.phase === 'caught' || this.run.phase === 'victory' || this.run.phase === 'results') {
       // physics keeps running for the victory stop; the defeat drives the skier manually
       this.acc += dt;
@@ -310,7 +363,9 @@ export class GameSession implements Stage {
         this.acc -= PHYS_DT;
       }
     }
+    let tv = performance.now();
     this.syncVisuals(dt);
+    this.profile.visualsMs = performance.now() - tv - this.profile.worldMs;
 
     // the ending cinematics can be skipped straight to the results (after a beat)
     if ((this.victory || this.defeat) && !this.resultsSent) {
@@ -337,16 +392,61 @@ export class GameSession implements Stage {
       this.follow.avoid = this.run.phase === 'chase' && this.yeti.root.visible ? this.yeti.root.position : null;
       this.follow.update(dt, this.followTarget(true));
     }
+    if (this.sinceLanding >= 0) this.sinceLanding += dt;
+    tv = performance.now();
+    this.updatePresence(dt);
+    this.updateEdgeWarning(dt);
+    this.updateGustWarning();
     this.updateTutorial(dt);
     this.updateHud(dt);
     this.updateAudio(dt);
+    this.profile.cuesMs = performance.now() - tv;
   }
+
+  /**
+   * (round 9, owner priority 6: attribute the remaining slow frames) where the last frame's CPU time
+   * went, and where the run was. Reset at the start of every frame; read by App's slow-frame log.
+   */
+  readonly profile = { physMs: 0, physSteps: 0, worldMs: 0, visualsMs: 0, cuesMs: 0, cineMs: 0 };
 
   recordsSeenCave = false;
   private handoffFrame = false;
+  /** the chase began with the Yeti's leap from the cave and he has not landed yet */
+  private leapPending = false;
+  private yetiLanded() {
+    this.leapPending = false;
+    this.sinceLanding = 0;
+    const p = this.yetiAI.pos;
+    this.shake(0.5);
+    this.audio.playYetiFootstep(p, 1);
+    // (W-076 review F, F3) the landing is felt wherever he lands: a close, unattenuated impact layer,
+    // the pad's rumble and a caption (the shake alone is gone with Reduce Camera Motion)
+    this.audio.playImpact('rock-light', 1);
+    this.rumble?.(0.8, 0.5, 260);
+    this.hud.caption('[a heavy landing behind you]', 1.6);
+    this.world.particles.emit({ x: p.x, y: p.y + 0.2, z: p.z, vx: 0, vy: 2, vz: 0, spread: 2.5, size: 0.7, life: 1.4, count: 60, gravity: 0.5, drag: 1.6, grow: 1.4, alpha: 0.85 });
+  }
+  private showRunTitle() {
+    this.hud.title('RUN.', '', 'run', 1.6);
+    this.audio.playRunPrompt();
+  }
+
+  /** seconds since the Yeti's landing in this chase (−1 while he is still in the air / no chase) */
+  private sinceLanding = -1;
+  /** 0..1: how tight the rear-view inset frames the leap and the landing (W-076 review F, F2) */
+  rearViewZoom(): number {
+    if (this.run.phase !== 'chase') return 0;
+    if (this.leapPending) return 1;
+    if (this.sinceLanding < 0) return 0;
+    // (W-088) Reduce Camera Motion: the inset cuts back to its usual framing instead of easing
+    if (this.settings.reduceCameraMotion) return this.sinceLanding < 1.4 ? 1 : 0;
+    return 1 - smoothstep(1.0, 1.8, this.sinceLanding);
+  }
 
   /** Rear-view framing (skier in the foreground, the yeti behind), or null when not needed. */
   rearView(out: { pos: THREE.Vector3; look: THREE.Vector3 }): number {
+    // (W-076, decision 1) the main camera faces the run from the first controllable frame: the inset
+    // shows the leap and the landing behind the skier
     if (this.run.phase !== 'chase' || !this.yeti.root.visible) return 0;
     const d = this.yetiAI.distance;
     if (d > 110) return 0;
@@ -356,8 +456,12 @@ export class GameSession implements Stage {
     const fz = Math.cos(yaw);
     const p = this.renderPos;
     // just ahead and off to the side of the skier, framed on the beast (the skier is a small
-    // foreground silhouette at the frame edge)
-    out.pos.set(p.x + fx * 1.5 + fz * 2.4, p.y + 1.5, p.z + fz * 1.5 - fx * 2.4);
+    // foreground silhouette at the frame edge). (Round 4, W-082) through the leap and the landing the
+    // camera drops lower and further out to the side: the arc is seen across, against the sky, not end-on
+    // against the pale rock and snow it rose from (round 3: a 8–12 px smudge after the cave mouth)
+    const z = this.rearViewZoom();
+    const side = 2.4 + 4.2 * z;
+    out.pos.set(p.x + fx * 1.5 + fz * side, p.y + 1.5 - 0.8 * z, p.z + fz * 1.5 - fx * side);
     const y = this.yeti.root.position;
     out.look.set(y.x, y.y + 1.6, y.z);
     return smoothstep(110, 90, d);
@@ -414,6 +518,23 @@ export class GameSession implements Stage {
     }
     this.telemetry.step(s, PHYS_DT);
     this.checkLookouts();
+    // (round 6, W-102 / review B5-1: the Hard storm build-up had no cue) where the weather starts to build
+    // down the mountain, and again where it is at its strongest, the player is told
+    {
+      const env = this.world.environment;
+      const k = env.intensity > 0 ? env.intensityAt(s.pos.z) / env.intensity - 1 : 0;
+      const step = k >= 0.45 ? 2 : k >= 0.05 ? 1 : 0;
+      if (step > this.buildCaptioned && this.run.controllable) {
+        this.buildCaptioned = step;
+        this.buildToldAt = this.time;
+        this.envCaption(step === 1 ? '[the storms grow stronger from here down the mountain]' : '[the storms are at their fiercest now]', 3.5, `build${step}`, CAPTION_PRIORITY.warning);
+        // (round 7, review E6-2 / B6-6: the build-up was told by a caption only, so with captions off it was
+        // never told) also a gust of rising wind, a rumble, and the weather pill (updateWeatherHud)
+        const sp = this.phys.s.pos;
+        this.audio.playCue('blizzard-build', new THREE.Vector3(sp.x, sp.y + 10, sp.z + 40));
+        this.rumble?.(0.25, 0.4, 220);
+      }
+    }
     if (this.pendingSurfCaption && s.time > 4 && this.run.controllable) {
       this.pendingSurfCaption = false;
       this.envCaption('[surf booms against the cliffs far below]', 3, 'surf', CAPTION_PRIORITY.ambient);
@@ -442,6 +563,7 @@ export class GameSession implements Stage {
     if (this.run.phase === 'chase') {
       const target = { pos: s.pos, vel: s.vel, airborne: !s.grounded, down: s.crashed || s.recoverTime > 0 };
       this.yetiAI.update(PHYS_DT, target);
+      if (this.leapPending && !this.yetiAI.airborne) this.yetiLanded();
       this.stepSnowballs();
       if (this.yetiAI.phase === 'chase' && !this.yetiAI.airborne) this.chaseMinGap = Math.min(this.chaseMinGap, this.yetiAI.distance);
       if (this.yetiAI.canCatch(target) && this.run.catchPlayer()) this.beginDefeat();
@@ -536,27 +658,13 @@ export class GameSession implements Stage {
     this.prevHeading = s.heading;
     const v = this.victory;
     if (!v) return;
-    // auto-steer to the stop point; drift-brake into a hockey stop near it
-    const sp = v.stopPoint;
-    const d = Math.hypot(sp.x - s.pos.x, sp.z - s.pos.z);
-    const want = Math.atan2(sp.x - s.pos.x, Math.max(2, sp.z - s.pos.z));
-    const err = wrapAngle(want - s.heading);
-    const stopping = d < 22 || s.pos.z > sp.z - 4;
-    // hockey stop: swing the skis ~90° across the direction of travel once, then hold the edge
-    const travel = s.speed > 1 ? Math.atan2(s.vel.x, s.vel.z) : s.heading;
-    const across = Math.abs(wrapAngle(s.heading - travel));
-    if (stopping && !this.hockey) {
-      this.hockey = true;
+    // auto-steer to the stop point; drift-brake into a hockey stop near it (victorySteer.ts)
+    const st = { hockey: this.hockey };
+    const { input: inp, hockeyStarted } = victorySteer(s, v.stopPoint, st, { onMark: v.stopOnMark, driftMin: DRIFT_MIN_SPEED });
+    this.hockey = st.hockey;
+    if (hockeyStarted) {
       this.world.particles.emit({ x: s.pos.x, y: s.pos.y + 0.1, z: s.pos.z, vx: s.vel.x * 0.4, vy: 1.6, vz: s.vel.z * 0.4, spread: 2.2, size: 0.45, life: 1.3, count: 70, gravity: 0.5, drag: 1.8, grow: 1.4, alpha: 0.85 });
     }
-    const inp: SkierInput = {
-      steer: stopping ? (across < 1.45 && s.speed > 2 ? 1 : 0) : clamp(-err * 2.5, -1, 1),
-      tuck: 0,
-      brake: stopping ? 1 : smoothstep(60, 20, d) * 0.6,
-      drift: stopping && s.speed > DRIFT_MIN_SPEED,
-      pop: false,
-      recover: true,
-    };
     this.phys.step(inp, PHYS_DT);
     for (const e of this.phys.drainEvents()) this.onEvent(e);
     if (s.speed < 0.5) s.vel.multiplyScalar(0.9);
@@ -577,7 +685,11 @@ export class GameSession implements Stage {
       case 'land': {
         this.audio.playLanding(e.impact, e.hard);
         const n = Math.round(10 + e.impact * 50);
-        fx.emit({ x: s.pos.x, y: s.pos.y + 0.05, z: s.pos.z, vx: s.vel.x * 0.3, vy: 1.5 + e.impact * 2, vz: s.vel.z * 0.3, spread: 1.5 + e.impact * 2, size: 0.4 + e.impact * 0.4, life: 1.1, count: n, gravity: 0.5, drag: 2, grow: 1.4, alpha: 0.8 });
+        // (round 4, W-065 review A) a small landing's snow stays low round the skis: round 3 threw every
+        // landing's burst ~2 m up, between the follow camera and the skier, and a hop over a roller hid
+        // him in a white cloud for a second (every Whiteout rim capture); a hard landing still erupts
+        const k = Math.min(1, e.impact);
+        fx.emit({ x: s.pos.x, y: s.pos.y + 0.05, z: s.pos.z, vx: s.vel.x * 0.3, vy: 0.5 + k * 1.6, vz: s.vel.z * 0.3, spread: 1.2 + k * 2.3, size: 0.3 + k * 0.4, life: 0.7 + k * 0.4, count: n, gravity: 0.6, drag: 2.4, grow: 1.0 + k * 0.4, alpha: 0.4 + k * 0.3 });
         if (e.hard) {
           this.shake(0.45);
           this.audio.playExertion('grunt');
@@ -678,6 +790,8 @@ export class GameSession implements Stage {
     const fx = this.world.particles;
     for (const e of this.snowEv) {
       if (e.type === 'windup') {
+        // (round 9, W-110) the same rule as the simulation: a throw costs him a stride
+        ai.beginThrow();
         this.yetiAnim.throwT = 0;
         continue;
       }
@@ -718,12 +832,14 @@ export class GameSession implements Stage {
   // --- phases ---------------------------------------------------------------------
   private beginCave() {
     this.hud.setPrompt(null);
+    // (W-076 review C, C4) a camera nudge before the trigger does not outlive the cinematic
+    this.follow.resetOrbit();
     const e = this.run.encounter!;
     this.world.focusEncounter = e;
     this.world.caveFor(e);
     // documented ceiling: never more than +33 % over the classic Yeti, whatever the escalation
     // and difficulty (B13); a skilled skier must always be able to escape
-    this.yetiAI.speedMul = Math.min(1.33, e.speedMul * DIFFICULTY[this.world.course.difficulty].yetiSpeed);
+    this.yetiAI.speedMul = Math.min(1.33, e.speedMul * yetiSpeedFor(this.world.course.difficulty, this.world.course.biome));
     this.cave = new CaveCinematic(this);
     this.cave.onRunPrompt = () => {};
     this.input.steer = 0;
@@ -731,6 +847,8 @@ export class GameSession implements Stage {
 
   private finishCave() {
     if (!this.cave) return;
+    // (W-076 review B, B1) control returns facing the run, whatever was held as the cave triggered
+    this.follow.lookBack = 0;
     this.cave.finish();
     this.cave = null;
     this.run.endCaveCinematic();
@@ -738,10 +856,17 @@ export class GameSession implements Stage {
     this.recordsSeenCave = true;
     this.onCaveSeen?.();
     this.chaseMinGap = Infinity;
+    this.sinceControl = 0;
+    this.hud.resetRunFit();
+    this.presence = new ChasePresence(this.world.seed + (this.run.encounter?.index ?? 0));
     if (this.run.encounter) this.events.emit({ type: 'YetiEncountered', encounter: this.run.encounter.index, difficulty: this.world.course.difficulty });
     this.hud.setSkipHint(null);
-    this.hud.title('RUN.', '', 'run', 1.6);
-    this.audio.playRunPrompt();
+    // (W-076, decision 1) the danger is announced at once — RUN. on the first controllable frame —
+    // and the leap is the chase's first beat: his landing (yetiLanded) hits with a thud and a shake
+    this.showRunTitle();
+    this.sinceLanding = -1;
+    this.leapPending = this.yetiAI.airborne;
+    if (!this.leapPending) this.yetiLanded();
     this.audio.setMusicMode('chase');
     this.follow.snap(this.followTarget());
     this.yeti.setVisible(true);
@@ -799,7 +924,11 @@ export class GameSession implements Stage {
   /** Biome environment → gameplay events: a hazard passed safely is a HazardSurvived. */
   private listenEnvironment() {
     this.envOff = this.world.environment.listen((e) => {
-      if (e.type === 'hazard-passed') {
+      if (e.type === 'over-edge') {
+        // (round 9, owner priority 3) the fall is seen; BACK ON THE PISTE follows when it ends (relocate)
+        this.hud.caption('[you go over the cornice edge]', 2);
+        this.rumble?.(0.9, 0.6, 500);
+      } else if (e.type === 'hazard-passed') {
         // a squall counts when it was gusting near you; rock when you kept off it
         if (!e.hit && (e.kind !== 'scoured-rock' || !e.entered)) this.reportHazardSurvived(e.kind);
       } else if (e.type === 'hazard-telegraph' || e.type === 'hazard-active' || e.type === 'hazard-hit') {
@@ -811,6 +940,25 @@ export class GameSession implements Stage {
           const text = P.gate ? '[a squall builds off the sea — take the lee of the rocks, or the notch in the lull]' : (P.slip ?? 0) > 0 ? '[a squall builds off the sea — it will push you left]' : '[a squall gusts across the jump ahead]';
           this.envCaption(text, 2.4, `squall:${e.hazard.id}`, CAPTION_PRIORITY.warning);
         }
+        // every blizzard cell gets its warning once: when it builds ahead, or — a cell already blowing
+        // when it comes into range — when it is first seen (W-046: round 1 left those uncaptioned)
+        if ((e.type === 'hazard-telegraph' || e.type === 'hazard-active') && e.kind === 'blizzard' && !this.blizzardWarned.has(e.hazard.id)) {
+          // (round 3, R2 E N1) the push named is the one the cell will give (it follows the front in a
+          // storm, as the HUD arrow and the wind do); the cell counts as warned only once its caption is
+          // on screen or waiting, and it may wait as long as the cell takes to arrive (~8 s), not 3.5 s
+          const dir = blizzardPushDir(e.hazard as never, e.t, this.world.environment.seed);
+          const what = e.type === 'hazard-telegraph' ? 'a blizzard builds ahead' : 'a blizzard is blowing across the piste ahead';
+          if (this.envCaption(`[${what} — stand up out of the tuck; it pushes you ${dir > 0 ? 'left' : 'right'}]`, 2.8, `blizzard:${e.hazard.id}`, CAPTION_PRIORITY.warning, 8)) {
+            this.blizzardWarned.add(e.hazard.id);
+            if (this.blizzardWarned.size > 64) this.blizzardWarned.delete(this.blizzardWarned.values().next().value!);
+          }
+        }
+        if (e.type === 'hazard-hit' && e.kind === 'blizzard') this.envCaption('[a gust catches you in the tuck — you stagger]', 2, 'blizzard-hit', CAPTION_PRIORITY.report);
+        // (round 3, R2 B N4) a jump that came down in the snow: say why the skier staggered
+        if (e.type === 'hazard-hit' && e.kind === 'wind-drift') this.envCaption('[the jump falls short — your skis catch the drift]', 2, 'drift-clip', CAPTION_PRIORITY.report);
+      } else if (e.type === 'hazard-enter' && e.kind === 'wind-drift') {
+        this.audio.playCue('drift-plough', null);
+        this.envCaption('[skis plough into a deep drift]', 1.4, 'drift', CAPTION_PRIORITY.report);
       } else if (e.type === 'hazard-enter' && e.kind === 'scoured-rock') {
         this.audio.playCue('rock-scrape', null);
         this.envCaption('[skis scrape over bare rock]', 1.6, 'rock', CAPTION_PRIORITY.report);
@@ -821,17 +969,28 @@ export class GameSession implements Stage {
   }
 
   private pendingSurfCaption = false;
+  /** blizzard cells already warned about this run (one warning per cell) */
+  private blizzardWarned = new Set<number>();
   /** last time each kind of location caption was shown (separate throttles: round 2, E3) */
   private envCaptionAt = new Map<string, number>();
+  /** (round 6) the storm build-up's captions already given this run: 0 none, 1 building, 2 strongest */
+  private buildCaptioned = 0;
+  /** (round 7) when the last build-up step was told (the weather pill shows it for BUILD_PILL_S s) */
+  private buildToldAt = -Infinity;
   /**
    * Caption a location sound (squall, rock, surf, viewpoint). Never replaces a Yeti caption; a
    * warning that asks for a decision (a squall ahead) replaces a report (rock under the skis) that is
    * still on screen; each kind at most once every 3 s, so one kind never mutes another.
    */
-  private envCaption(text: string, seconds: number, kind: string, priority: number = CAPTION_PRIORITY.report) {
+  private envCaption(text: string, seconds: number, kind: string, priority: number = CAPTION_PRIORITY.report, ttl = 4): boolean {
     const t = this.phys.s.time;
-    if (t - (this.envCaptionAt.get(kind) ?? -Infinity) < 3) return;
-    if (this.hud.caption(text, seconds, { soft: true, priority })) this.envCaptionAt.set(kind, t);
+    if (t - (this.envCaptionAt.get(kind) ?? -Infinity) < 3) return false;
+    // warnings wait for the caption line (Hud queue) for up to `ttl` s; reports are dropped if busy
+    if (this.hud.caption(text, seconds, { soft: true, priority, queue: priority >= CAPTION_PRIORITY.warning, ttl })) {
+      this.envCaptionAt.set(kind, t);
+      return true;
+    }
+    return false;
   }
 
   /** Optional viewpoints on a coast's rim: reaching one reports ScenicLocationDiscovered once per run. */
@@ -986,6 +1145,7 @@ export class GameSession implements Stage {
       this.yetiAnim.turn = this.yetiAI.turn;
       if (this.run.phase === 'chase') this.setYetiMode(this.yetiAI.mode);
     }
+    this.updateYetiStormLook();
     this.yetiAnim.modeTime += dt;
     if (this.yetiAnim.throwT !== undefined) {
       this.yetiAnim.throwT += dt;
@@ -1010,7 +1170,9 @@ export class GameSession implements Stage {
       this.lastRight.copy(r);
       if (s.grounded && s.speed > 2) {
         const intensity = clamp(s.edgeLoad * 0.8 + s.brake * 0.8 + s.driftAmount + (s.surface === 'powder' ? 0.5 : 0), 0, 2) * clamp(s.speed / 20, 0.2, 1.4);
-        this.sprayAcc += dt * (8 + intensity * 70);
+        // (round 4, W-065 review A: a dense white puff hid the skier in every Whiteout rim capture) the
+        // spray thins out at full edge load instead of piling into one glowing cloud round the skier
+        this.sprayAcc += dt * (8 + Math.min(intensity, 1.2) * 45);
         while (this.sprayAcc > 1) {
           this.sprayAcc -= 1;
           const src = Math.random() < 0.5 ? l : r;
@@ -1030,7 +1192,7 @@ export class GameSession implements Stage {
             gravity: 0.65,
             drag: 2.2,
             grow: 1.6,
-            alpha: 0.55 + 0.3 * Math.min(1, intensity),
+            alpha: 0.45 + 0.25 * Math.min(1, intensity),
           });
         }
       }
@@ -1049,7 +1211,9 @@ export class GameSession implements Stage {
 
     const focus = this.run.phase === 'caveCinematic' ? this.world.cave.mouth : this.renderPos;
     this.world.updateOrigin(focus);
+    const tw = performance.now();
     this.world.update(dt, this.time, focus, this.camera.position);
+    this.profile.worldMs = performance.now() - tw;
   }
 
   /** seconds the skier has been upright, grounded and slow enough for the pole prompt */
@@ -1123,12 +1287,224 @@ export class GameSession implements Stage {
     }
   }
 
+  private lastFront: { k: string; phase: string } = { k: '', phase: 'clear' };
+
+  /**
+   * (W-009) A white Yeti in a white storm. Not a colour that changes as he closes in (the slice's
+   * distance darkening read as a fake): the storm's flat, dim light takes the pelt down with everything
+   * else — the same at 10 m as at 60 m, changing only as slowly as the weather — and his eyes burn
+   * through the snow as they do in the cave, the pair of points that finds him first.
+   *
+   * It applies while he is out in the weather on the course (the chase, and the catch). Once the run
+   * moves on to anything else it is put back exactly once (Gitar, PR #9 r4581960912: it used to carry
+   * into the rescue victory — the searchlight beat, the clearing — because the victory takes manual
+   * control of the Yeti and nothing reset it). The cave cinematic owns the Yeti's look in its phase and
+   * restores it itself.
+   */
+  private yetiStormLook = false;
+  private updateYetiStormLook() {
+    const ph = this.run.phase;
+    if ((ph === 'chase' || ph === 'caught') && this.run.yetiReleased) {
+      const storm = this.world.weather.storm ?? 0;
+      this.yeti.setShade(1 - 0.36 * storm);
+      // (W-088) dimmer with Reduce flashes & pulsing (as in the cave cinematic)
+      this.yeti.setEyeGlow((this.settings.reduceFlashes ? 0.55 : 0.75) * smoothstep(0.25, 0.7, storm));
+      this.yetiStormLook = true;
+    } else if (this.yetiStormLook && ph !== 'caveCinematic') {
+      this.yeti.setShade(1);
+      this.yeti.setEyeGlow(0);
+      this.yetiStormLook = false;
+    }
+  }
+  /** the storm-front forecast on the HUD and in the captions (locations whose weather has fronts) */
+  private updateWeatherHud() {
+    const env = this.world.environment;
+    const wm = capabilitiesOf(this.world.biome).weather;
+    const f = wm.front?.(env.clock, env.seed) ?? null;
+    if (!f || !this.run.simulating) {
+      this.hud.setWeather(null);
+      this.hud.setWind(null);
+      return;
+    }
+    // (round 4, W-085 / review C R3-C3, F5) the first seconds of control belong to RUN., the leap and the
+    // inset: the front's pill and caption wait FRONT_QUIET s (alerts only — the weather itself runs on)
+    if (this.run.phase === 'chase' && this.sinceControl < FRONT_QUIET) {
+      this.hud.setWeather(null);
+      this.hud.setWind(null);
+      return;
+    }
+    // +X (dir +1) is the skier's left when facing downhill: the arrow points the way the wind pushes
+    const arrow = f.dir > 0 ? '←' : '→';
+    const side = f.dir > 0 ? 'left' : 'right';
+    // (round 9, owner priority 2: teach the lee) the wind on the skier — the physics' own exposure at the
+    // skier × the front — and whether the lee (the shoulder on the side the wind pushes you) is taking
+    // a real share of it. Shown while a front is up; the lee is named on the pill.
+    const sp = this.phys.s.pos;
+    const shelter = wm.shelter?.(this.world.mountain, sp.x, sp.z, env.clock, env.seed) ?? 0;
+    const sheltered = shelter >= 0.15;
+    if (f.s > 0.05) this.hud.setWind(Math.min(1, (env.lastExposure ?? 1) * f.s), sheltered);
+    else this.hud.setWind(null);
+    if (f.phase === 'storm' || f.phase === 'build') this.updateLeeTeaching(side, sheltered, f.phase);
+    const lee = wm.shelter ? `  SHELTER ${side.toUpperCase()}` : '';
+    // (round 7) the Hard build-up shows on the pill too: '▲' stronger, '▲▲' fiercest (not captions alone)
+    const bt = this.buildCaptioned === 2 ? '  ▲▲' : this.buildCaptioned === 1 ? '  ▲' : '';
+    if (f.phase === 'build') this.hud.setWeather(`STORM IN ${Math.max(1, Math.ceil(f.left))} s  ${arrow}${lee}${bt}`, 'warn');
+    else if (f.phase === 'storm') this.hud.setWeather(`STORM  ${arrow}${lee}${bt}`, 'storm');
+    else if (this.time - this.buildToldAt < BUILD_PILL_S) this.hud.setWeather(this.buildCaptioned === 2 ? 'STORMS FIERCEST  ▲▲' : 'STORMS STRONGER  ▲', 'warn');
+    else if (f.phase === 'ease') this.hud.setWeather('CLEARING', 'calm');
+    else this.hud.setWeather(null);
+    if (f.phase !== this.lastFront.phase) {
+      // (a front that built while the alerts waited is announced when they resume)
+      if (f.phase === 'build' || (f.phase === 'storm' && this.lastFront.phase !== 'build')) {
+        // (W-048) heard from upwind: the front rolls in from the side it will blow from
+        const sp = this.phys.s.pos;
+        this.audio.playCue('blizzard-build', new THREE.Vector3(sp.x - f.dir * 60, sp.y + 8, sp.z + 20));
+        // (W-047: short enough to read at 15 characters a second while the front builds.) Round 3 (R2
+        // F N2, W-055): the caption no longer sends the player to the lee shoulder — measured, it is not
+        // a net win (it crosses the drift rows) — but to the marked drift gaps, the move that is
+        // (balance/round2: +12/−0 on held-out Normal Sprint seeds)
+        this.envCaption(`[a storm front rolls in — the wind pushes you ${side}; ski the flagged gaps in the drifts]`, 3.2, 'front', CAPTION_PRIORITY.warning, 6);
+      } else if (f.phase === 'ease') {
+        // (round 3, R2 A N8) the front's warning is taken back as it eases
+        this.hud.withdrawCaption((t) => t.startsWith('[a storm front rolls in'));
+        this.envCaptionAt.delete('front');
+        // (round 9) leaving shelter: once the storm eases, the open racing line is the faster one again
+        const inLee = (wm.shelter?.(this.world.mountain, sp.x, sp.z, env.clock - 4, env.seed) ?? 0) >= 0.15;
+        this.envCaption(inLee ? '[the storm eases — leave the lee: the racing line is faster again]' : '[the storm eases — the view opens up]', 2.6, 'front', CAPTION_PRIORITY.report);
+      }
+      this.lastFront.phase = f.phase;
+    }
+  }
+
+  /** (round 9) the lee lesson: told once per run, on the first front, and confirmed once when found */
+  private leeTold = 0;
+  private leeFoundTold = false;
+  private updateLeeTeaching(side: string, sheltered: boolean, phase: string) {
+    if (this.world.biome.id !== 'whiteout') return;
+    // the lesson, once per run, a few seconds into the first front's warning (after its own caption)
+    if (this.leeTold === 0 && phase === 'build') {
+      this.leeTold = this.time;
+      return;
+    }
+    if (this.leeTold > 0 && this.leeTold < 1e9 && this.time - this.leeTold > 3.4) {
+      this.leeTold = 1e9;
+      this.envCaption(`[the ${side} shoulder is the lee: less wind, a longer line — stand up in the gusts]`, 3.4, 'lee', CAPTION_PRIORITY.report);
+    }
+    if (sheltered && !this.leeFoundTold && phase === 'storm') {
+      this.leeFoundTold = true;
+      this.envCaption('[sheltered in the lee — steadier, but slower than the open line]', 2.6, 'lee', CAPTION_PRIORITY.report);
+    }
+  }
+
+  /** seconds since control returned at the last cave hand-off (W-085: the front's alerts wait) */
+  private sinceControl = Infinity;
+  /** the Yeti's presence cues (presentation only: yeti/presence.ts) */
+  private presence = new ChasePresence(1);
+  private presenceCue: PresenceCue = { call: false, closing: false };
+  private updatePresence(dt: number) {
+    if (this.run.phase !== 'chase' || this.leapPending) {
+      this.presenceCue = { call: false, closing: false };
+      return;
+    }
+    this.presenceCue = this.presence.update(dt, this.yetiAI.distance);
+    if (this.presenceCue.call) {
+      this.audio.playYetiGrowl(this.yeti.root.position, true);
+      // (W-076 review B, B3) never over another caption (Hard's snowball instruction shares the line)
+      if (!this.hud.captionText) this.hud.caption('[a roar, far behind you]', 2);
+    }
+  }
+
+  private edgeLevel = 0;
+  private edgeSoundAt = -Infinity;
+  private edgeCaptionAt = -Infinity;
+  /** (round 7) presentation only: nothing here touches the skier or the rim guard */
+  private updateEdgeWarning(dt: number) {
+    const m = this.world.mountain;
+    const s = this.phys.s;
+    const rimX = m.ridgeRimX(s.pos.z);
+    const playing = this.run.simulating && !s.crashed && (this.run.phase === 'chase' || this.run.phase === 'free');
+    let target = 0;
+    // (Gitar, round 7) the last drop side is kept while the marker fades, so a crash at a left-hand rim
+    // does not flip the fading chevrons to the right
+    let side: -1 | 1 = this.edgeSide;
+    if (playing && Number.isFinite(rimX)) {
+      const dist = -m.beyondRidgeRim(s.pos.x, s.pos.z);
+      const storm = this.weatherAudio()?.storm ?? 0;
+      const far = EDGE_WARN.clearFar + (EDGE_WARN.far - EDGE_WARN.clearFar) * clamp(storm, 0, 1);
+      const dropDir = Math.sign(rimX - s.pos.x) || 1;
+      // (focused review E7-4) with Reduce Flashes the marker does not swell and fade with each turn
+      const toward = this.settings.reduceFlashes ? 1 : clamp((s.vel.x * dropDir) / 4, 0, 1);
+      target = smoothstep(far, EDGE_WARN.near, dist) * (0.55 + 0.45 * toward);
+      // which side of the screen: the camera's right is forward × up = (−fwd.z, 0, fwd.x)
+      const fwd = this.camera.getWorldDirection(this.vFwd);
+      side = -fwd.z * dropDir >= 0 ? 1 : -1;
+      this.edgeSide = side;
+      if (target > 0.5 && this.time - this.edgeSoundAt > EDGE_WARN.soundEvery) {
+        this.edgeSoundAt = this.time;
+        this.tmpEdge.set(rimX, m.heightAt(rimX, s.pos.z), s.pos.z + 6);
+        this.audio.playCue('edge-updraft', this.tmpEdge);
+        this.rumble?.(0, 0.35, 70);
+      }
+      if (target > 0.7 && this.time - this.edgeCaptionAt > EDGE_WARN.captionEvery) {
+        this.edgeCaptionAt = this.time;
+        this.envCaption(`[wind rushing up the drop, on your ${side < 0 ? 'left' : 'right'}]`, 2.4, 'edge', CAPTION_PRIORITY.warning);
+      }
+    }
+    this.edgeLevel = this.edgeLevel + (target - this.edgeLevel) * Math.min(1, dt * 6);
+    this.hud.setEdge(this.edgeLevel < 0.03 ? 0 : this.edgeLevel, side);
+  }
+  private edgeSide: -1 | 1 = 1;
+  private gustNear: HazardInstance[] = [];
+  private gustSoundAt = -Infinity;
+  /**
+   * (round 8, owner item 1) a blizzard gust knocks a skier who is still tucked (> half) and fast when it
+   * reaches knock strength. The stand-up advice was a caption only; this is its non-caption channel: the
+   * HUD stance chip, a two-whistle sound and a rumble tick, while such a gust will reach knock strength
+   * within GUST_WARN.lead s and the skier is within its knock radius (now, or in `lead` s at this
+   * velocity), tucked and fast. Presentation only: nothing here touches the skier or the gust.
+   */
+  private updateGustWarning() {
+    const s = this.phys.s;
+    const env = this.world.environment;
+    const on = this.run.simulating && !!env && gustWarningDue(env.hazards, s, GUST_WARN.lead, this.gustNear);
+    if (on && !this.hud.stanceShown && this.time - this.gustSoundAt > GUST_WARN.soundEvery) {
+      this.gustSoundAt = this.time;
+      this.audio.playCue('gust-rise', null);
+      this.rumble?.(0.25, 0.2, 90);
+    }
+    this.hud.setStance(on);
+  }
+  private tmpEdge = new THREE.Vector3();
+  private tmpFeet = new THREE.Vector3();
+
   private updateHud(dt: number) {
+    // (W-088) the settings are read live: a change in the pause menu applies at once
+    this.follow.reduceMotion = this.settings.reduceCameraMotion;
+    if (this.run.phase === 'chase') this.sinceControl += dt;
+    this.updateWeatherHud();
     const s = this.phys.s;
     const m = this.world.mountain;
     const L = m.finishZ;
     const enc = this.run.encounter;
     const nextRefuge = this.endless ? (enc?.checkpointZ ?? null) : null;
+    // (round 6, W-103) RUN. between the rear-view inset and the skier's helmet, wherever the camera puts him
+    // (round 7, focused review E7-1: the tutorial stretch and the run-in to the cave kept the old caption
+    // place, across the skier at UI 150 %) every phase the player controls the skier
+    const playingView = this.run.simulating && CAPTION_FOLLOW_PHASES.has(this.run.phase);
+    if (playingView) {
+      const h = this.skier.getHeadTopWorldPosition(this.tmpHead).project(this.camera);
+      const headY = ((1 - h.y) / 2) * innerHeight;
+      // (round 7, E6-3) and the caption off him
+      const f = this.skier.root.getWorldPosition(this.tmpFeet).project(this.camera);
+      const feetY = ((1 - f.y) / 2) * innerHeight;
+      if (this.run.phase === 'chase' && this.sinceControl < 2) {
+        // (round 8, E7-2) RUN. is placed once, beside the skier when there is no room above him
+        const hx = ((h.x + 1) / 2) * innerWidth;
+        const fx = ((f.x + 1) / 2) * innerWidth;
+        this.hud.fitRun(headY, feetY, Math.min(hx, fx) - 40, Math.max(hx, fx) + 40);
+      }
+      this.hud.placeCaption(headY, feetY);
+    } else this.hud.resetCaptionPlace();
     this.hud.update(dt, {
       speedKmh: s.speed * 3.6,
       distanceToFinish: L - s.pos.z,
@@ -1138,6 +1514,7 @@ export class GameSession implements Stage {
       score: this.liveScore(),
       multiplier: this.multiplier,
       yetiDistance: this.run.phase === 'chase' ? this.yetiAI.distance : null,
+      yetiClosing: this.run.phase === 'chase' && this.presenceCue.closing,
       chase: this.run.phase === 'chase',
       crashed: s.crashed,
       canRecover: s.crashTime > 1,
@@ -1168,8 +1545,32 @@ export class GameSession implements Stage {
       crowdLevel: this.world.resort ? smoothstep(this.world.mountain.finishZ - 400, this.world.mountain.finishZ, s.pos.z) : 0,
       eerie: this.run.phase === 'caveCinematic' ? 1 : this.eerie,
       coast: this.coastLevel(),
+      weather: this.weatherAudio(),
     };
     this.audio.update(dt, st);
+  }
+
+  /**
+   * The storm for the wind bed (W-048): the front's strength, the shelter where the skier is, and
+   * where the wind comes from relative to the camera (it blows toward +X when dir = +1).
+   */
+  private weatherAudio(): AudioFrameState['weather'] {
+    const env = this.world.environment;
+    const f = capabilitiesOf(this.world.biome).weather.front?.(env.clock, env.seed) ?? null;
+    if (!f) return undefined;
+    const fwd = this.camera.getWorldDirection(this.vFwd);
+    // the listener's right (Web Audio pan +1) is forward × up = (−fwd.z, 0, fwd.x); the wind comes
+    // from −dir·X
+    const rx = -fwd.z;
+    const rz = fwd.x;
+    const len = Math.hypot(rx, rz) || 1;
+    const pan = (-f.dir * rx) / len;
+    void rz;
+    // (round 3, R2 C N-6) a victory that stages its own weather (Whiteout: the storm holds, then
+    // breaks) is heard as staged: the wind drops with the break, not with the live front
+    const wo = this.victory ? this.world.weatherOverride : null;
+    const storm = wo ? wo.storm : this.run.simulating || this.victory ? f.s : 0;
+    return { storm, exposure: env.lastExposure ?? 1, pan };
   }
 
   /** 0..1 closeness to the sea for the surf/gull beds (coastal locations) */
@@ -1187,6 +1588,12 @@ export class GameSession implements Stage {
   }
 
   // --- debug / test harness (not exposed in UI) -----------------------------------
+  /** (evidence captures) jump the run's physics clock — the weather timeline follows it (Whiteout fronts) */
+  debugSetTime(t: number) {
+    this.debugUsed = true;
+    this.phys.s.time = t;
+  }
+
   debugTeleport(z: number, speed = 18, atX?: number, heading?: number) {
     this.debugUsed = true;
     const m = this.world.mountain;
@@ -1255,7 +1662,32 @@ export class GameSession implements Stage {
   debugFrames(n: number, dt = 1 / 30) {
     this.debugUsed = true;
     const neutral = { steer: 0, tuck: 0, brake: 0, drift: false, pop: false, recoverPressed: false, recoverHeld: false, lookBack: false, pausePressed: false, skipPressed: false, camX: 0, camY: 0, ...this.debugHeld };
-    for (let i = 0; i < n; i++) this.frame(dt, neutral, 'keyboard');
+    for (let i = 0; i < n; i++) {
+      this.frame(dt, neutral, 'keyboard');
+      // (round 3, R2 C N-3/N-5) the finish animates as in play (App's loop updates it there): the
+      // captures stepped the session alone, so the station's door, lantern and searchlight never moved
+      const r = this.world.resort;
+      if (r && Math.abs(this.camera.position.z - r.finishZ) < 900) r.update(dt, this.time, this.resortState);
+    }
+  }
+
+  /**
+   * (round 8, owner item 4: the pilot asks whether players understand holding the tuck through turns
+   * and whether they recognise the ridge edge before the HUD warning) gameplay-only fields for the
+   * consented playtest log: the stance, the steering input, metres from the ridge rim (null without a
+   * ridge), the edge warning's level and the storm's strength. No names, nothing typed.
+   */
+  playtestFields() {
+    const s = this.phys.s;
+    const m = this.world.mountain;
+    const beyond = m.beyondRidgeRim(s.pos.x, s.pos.z);
+    return {
+      tuck: +s.tuck.toFixed(2),
+      steer: +this.input.steer.toFixed(2),
+      rimDist: Number.isFinite(beyond) ? +(-beyond).toFixed(1) : null,
+      edge: +this.edgeLevel.toFixed(2),
+      storm: +(this.weatherAudio()?.storm ?? 0).toFixed(2),
+    };
   }
 
   debugState() {
@@ -1265,7 +1697,13 @@ export class GameSession implements Stage {
       outcome: this.run.outcome,
       z: s.pos.z,
       x: s.pos.x,
+      y: s.pos.y,
+      time: s.time,
       speed: s.speed,
+      /** (evidence) a Hard snowball in flight, i.e. its landing ring is up */
+      snowballMarker: (this.snowballs?.balls.length ?? 0) > 0,
+      yetiLook: this.yeti.look,
+      yetiVisible: this.yeti.root.visible,
       grounded: s.grounded,
       crashed: s.crashed,
       heading: s.heading,
@@ -1273,6 +1711,15 @@ export class GameSession implements Stage {
       yetiPhase: this.yetiAI.phase,
       yetiMode: this.yetiAnim.mode,
       yetiPos: [this.yetiAI.pos.x, this.yetiAI.pos.y, this.yetiAI.pos.z],
+      /** the Yeti model's root (in a cinematic the script moves the model, not the AI) */
+      yetiRoot: this.yeti.root.position.toArray(),
+      /** (round 3) the chase hand-off state: velocity (x, vy, z), speed, airborne, start delay, heading */
+      yetiVel: [this.yetiAI.vel.x, this.yetiAI.vy, this.yetiAI.vel.z],
+      yetiSpeed: this.yetiAI.speed,
+      yetiAirborne: this.yetiAI.airborne,
+      yetiDelay: this.yetiAI.delay,
+      yetiHeading: this.yetiAI.heading,
+      vel: [s.vel.x, s.vel.y, s.vel.z],
       yetiThrowT: this.yetiAnim.throwT ?? null,
       chaseTime: this.run.chaseTime,
       cinematicTime: this.cave?.tl.time ?? this.victory?.tl.time ?? this.defeat?.tl.time ?? -1,
@@ -1301,6 +1748,10 @@ export class GameSession implements Stage {
     this.snowView = null;
     for (const t of this.timers) clearTimeout(t);
     this.world.env.setAmbientScale(1);
+    this.world.env.setSunScale(1);
+    // (round 6, review D5-4) the victory searchlight beat darkens the storm: a skip and a quick Retry
+    // must not carry the gloom into the next run on the same world
+    this.world.env.setGloom(0);
     this.timers = [];
     this.yeti.onFootstep = null;
     // an abandoned run (restart / exit) still reports its last partial pizza chunk and open drift

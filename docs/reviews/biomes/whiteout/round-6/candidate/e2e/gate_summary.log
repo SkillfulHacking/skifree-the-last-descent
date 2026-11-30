@@ -1,0 +1,56 @@
+22:55:19 start 610de8e {"gitHead":"610de8ea4814847bede62d032fadaa2ae7848594","srcHash":"6a45bf81fc0c7a6a","builtAt":"2026-11-28T03:55:09.036Z"}
+23:03:43 unit 0 Tests 579 passed (579)
+01:14:54 evidence 0
+03:28:56 evidence_rcm 0
+03:40:16 art_C3 0
+03:58:10 balance expert 0
+04:06:16 balance binary 0
+04:10:21 balance kbhold 0
+04:16:08 balance sloppy 0
+04:23:29 balance tension 0
+05:41:06 strips 0
+06:17:47 e2e a11y 0 4 passed (36.7m)
+06:34:07 e2e cave_history 0 2 passed (16.3m)
+07:29:51 e2e cave_skip 0 6 passed (55.7m)
+07:50:17 e2e game 0 3 passed (20.4m)
+08:46:01 e2e menu 1 1 failed 7 passed (55.7m)
+---- new candidate
+08:53:26 start2 e0066df {"gitHead":"e0066dff4818e145124c64d2f3ff811c7fd65b12","srcHash":"88c0fb19fb3a40dc","builtAt":"2026-11-28T13:53:21.169Z"}
+09:02:17 unit 0 Tests 579 passed (579)
+10:10:02 e2e menu 0 8 passed (1.1h)
+10:45:58 e2e a11y 0 4 passed (35.9m)
+11:03:32 e2e cave_history 0 2 passed (17.5m)
+12:00:21 e2e cave_skip 0 6 passed (56.8m)
+12:21:42 e2e game 0 3 passed (21.3m)
+12:36:15 e2e migration 0 2 passed (14.5m)
+12:57:53 e2e poles 0 2 passed (21.6m)
+13:13:36 e2e progression 0 2 passed (15.7m)
+14:06:22 e2e release 0 3 passed (52.7m)
+15:10:37 e2e scenic 0 1 passed (1.1h)
+15:26:05 e2e whiteout 0 3 passed (15.5m)
+15:37:52 e2e whiteout_rerun 0 3 passed (11.8m)
+15:45:53 perf alpine high 0
+15:57:37 perf fjord high 0
+16:08:07 perf whiteout high 0
+16:11:12 perf alpine low 0
+16:15:03 perf fjord low 0
+16:18:14 perf whiteout low 0
+16:41:51 endless_memory 0
+---- final candidate
+16:42:23 tsc 0
+16:42:25 build 0 {"gitHead":"adc28b13ca7b8a293e453504b5bb859eea936840","srcHash":"82feb4eef8561bcf","builtAt":"2026-11-28T21:42:25.637Z"}
+16:54:36 unit 0 Tests 581 passed (581)
+16:59:52 resume e2e after environment restart
+18:05:26 e2e menu 0 8 passed (1.1h)
+18:38:54 e2e a11y 0 4 passed (33.5m)
+18:55:23 e2e cave_history 0 2 passed (16.5m)
+19:48:16 e2e cave_skip 0 6 passed (52.9m)
+22:21:10 resume e2e (remaining specs) after the session was interrupted
+22:41:40 e2e game 0 3 passed (20.4m)
+22:54:16 e2e migration 0 2 passed (12.6m)
+23:15:58 e2e poles 0 2 passed (21.7m)
+23:31:56 e2e progression 0 2 passed (15.9m)
+00:35:53 e2e release 0 3 passed (1.1h)
+01:49:09 e2e scenic 0 1 passed (1.2h)
+02:06:51 e2e whiteout 0 3 passed (17.7m)
+02:20:26 e2e whiteout_rerun 0 3 passed (13.6m)

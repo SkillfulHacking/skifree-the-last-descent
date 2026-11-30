@@ -43,3 +43,18 @@ export class AltMarkers {
     this.mesh.dispose();
   }
 }
+
+/**
+ * (round 8, W-105: the first alternate line's markers linked an instanced, instance-coloured program —
+ * and its instanced shadow-depth program — mid-run, 0.22 and 1.42 km into a Whiteout run) a one-instance
+ * probe with the same geometry, material and per-instance colour, shown only for the warm-up compile.
+ */
+export function altMarkersWarmupProbe(): THREE.InstancedMesh {
+  const probe = new THREE.InstancedMesh(geo, mat, 1);
+  probe.setMatrixAt(0, new THREE.Matrix4());
+  probe.setColorAt(0, new THREE.Color(0xff7a1a));
+  probe.castShadow = true;
+  probe.frustumCulled = false;
+  probe.name = 'alt-markers-warmup';
+  return probe;
+}

@@ -1,0 +1,2305 @@
+{
+ "summary": {
+  "biome": "whiteout",
+  "quality": "low",
+  "build": {
+   "gitHead": "05cae07a8bfa6c08edddb7d7b7933af9a7fc5919",
+   "srcHash": "f6dfa5a7008e246e",
+   "builtAt": "2026-11-30T20:25:13.858Z",
+   "preview": false
+  },
+  "reachedChase": true,
+  "frames": 150,
+  "framesWithInset": 113,
+  "main": {
+   "msMedian": 10,
+   "callsMedian": 685,
+   "trianglesMedian": 1559324
+  },
+  "inset": {
+   "msMedian": 3.6,
+   "callsMedian": 182,
+   "trianglesMedian": 1039670
+  },
+  "insetShareOfFrameMs": 0.265
+ },
+ "rows": [
+  {
+   "z": 1052,
+   "phase": "chase",
+   "main": {
+    "calls": 699,
+    "triangles": 1576220,
+    "ms": 26.800000000745058
+   },
+   "inset": {
+    "calls": 174,
+    "triangles": 1003914,
+    "ms": 4.5
+   },
+   "breakdown": {
+    "far": 2500,
+    "groups": {
+     "Group": {
+      "tris": 175121,
+      "meshes": 41,
+      "far": 5133
+     },
+     "Mesh": {
+      "tris": 1332,
+      "meshes": 3,
+      "far": 1086
+     },
+     "DistantRanges": {
+      "tris": 11648,
+      "meshes": 4,
+      "far": 11
+     },
+     "rescue-station": {
+      "tris": 18,
+      "meshes": 1,
+      "far": 9420
+     },
+     "hazards": {
+      "tris": 16,
+      "meshes": 8,
+      "far": 639
+     },
+     "whiteout-scenery": {
+      "tris": 9714,
+      "meshes": 10,
+      "far": 1086
+     },
+     "whiteout-storm-cave": {
+      "tris": 394,
+      "meshes": 2,
+      "far": 115
+     },
+     "SkierModel": {
+      "tris": 1117,
+      "meshes": 4,
+      "far": 3
+     },
+     "Yeti": {
+      "tris": 122592,
+      "meshes": 5,
+      "far": 77
+     },
+     "storm-dome": {
+      "tris": 528,
+      "meshes": 1,
+      "far": 77
+     }
+    }
+   }
+  },
+  {
+   "z": 1054,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1559324,
+    "ms": 20
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 1008906,
+    "ms": 7
+   }
+  },
+  {
+   "z": 1057,
+   "phase": "chase",
+   "main": {
+    "calls": 706,
+    "triangles": 1560476,
+    "ms": 9.099999999627471
+   },
+   "inset": {
+    "calls": 179,
+    "triangles": 1011130,
+    "ms": 2.900000000372529
+   }
+  },
+  {
+   "z": 1060,
+   "phase": "chase",
+   "main": {
+    "calls": 706,
+    "triangles": 1560476,
+    "ms": 7
+   },
+   "inset": {
+    "calls": 180,
+    "triangles": 1011770,
+    "ms": 2.400000000372529
+   }
+  },
+  {
+   "z": 1063,
+   "phase": "chase",
+   "main": {
+    "calls": 712,
+    "triangles": 1616780,
+    "ms": 10
+   },
+   "inset": {
+    "calls": 188,
+    "triangles": 1011818,
+    "ms": 7.900000000372529
+   }
+  },
+  {
+   "z": 1066,
+   "phase": "chase",
+   "main": {
+    "calls": 712,
+    "triangles": 1617228,
+    "ms": 13.800000000745058
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 1014202,
+    "ms": 6.299999998882413
+   }
+  },
+  {
+   "z": 1069,
+   "phase": "chase",
+   "main": {
+    "calls": 711,
+    "triangles": 1612944,
+    "ms": 6.800000000745058
+   },
+   "inset": {
+    "calls": 197,
+    "triangles": 1008114,
+    "ms": 8.5
+   }
+  },
+  {
+   "z": 1071,
+   "phase": "chase",
+   "main": {
+    "calls": 710,
+    "triangles": 1604240,
+    "ms": 12.199999999254942
+   },
+   "inset": {
+    "calls": 216,
+    "triangles": 1001968,
+    "ms": 3.5
+   }
+  },
+  {
+   "z": 1074,
+   "phase": "chase",
+   "main": {
+    "calls": 710,
+    "triangles": 1604240,
+    "ms": 9.199999999254942
+   },
+   "inset": {
+    "calls": 287,
+    "triangles": 1003964,
+    "ms": 8.300000000745058
+   }
+  },
+  {
+   "z": 1077,
+   "phase": "chase",
+   "main": {
+    "calls": 708,
+    "triangles": 1571600,
+    "ms": 7.699999999254942
+   },
+   "inset": {
+    "calls": 294,
+    "triangles": 1003540,
+    "ms": 3.300000000745058
+   }
+  },
+  {
+   "z": 1080,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 1569296,
+    "ms": 14.900000000372529
+   },
+   "inset": {
+    "calls": 293,
+    "triangles": 1003148,
+    "ms": 14
+   }
+  },
+  {
+   "z": 1083,
+   "phase": "chase",
+   "main": {
+    "calls": 701,
+    "triangles": 1514550,
+    "ms": 12.599999999627471
+   },
+   "inset": {
+    "calls": 293,
+    "triangles": 1003148,
+    "ms": 6.199999999254942
+   }
+  },
+  {
+   "z": 1086,
+   "phase": "chase",
+   "main": {
+    "calls": 699,
+    "triangles": 1513356,
+    "ms": 10
+   },
+   "inset": {
+    "calls": 290,
+    "triangles": 1002048,
+    "ms": 3.5
+   }
+  },
+  {
+   "z": 1089,
+   "phase": "chase",
+   "main": {
+    "calls": 699,
+    "triangles": 1513356,
+    "ms": 6.5
+   },
+   "inset": {
+    "calls": 291,
+    "triangles": 1003768,
+    "ms": 2.699999999254942
+   }
+  },
+  {
+   "z": 1092,
+   "phase": "chase",
+   "main": {
+    "calls": 689,
+    "triangles": 1455040,
+    "ms": 6.900000000372529
+   },
+   "inset": {
+    "calls": 292,
+    "triangles": 1003960,
+    "ms": 3.200000001117587
+   }
+  },
+  {
+   "z": 1095,
+   "phase": "chase",
+   "main": {
+    "calls": 688,
+    "triangles": 1454400,
+    "ms": 6.5
+   },
+   "inset": {
+    "calls": 290,
+    "triangles": 994684,
+    "ms": 2.800000000745058
+   }
+  },
+  {
+   "z": 1098,
+   "phase": "chase",
+   "main": {
+    "calls": 688,
+    "triangles": 1454400,
+    "ms": 7.399999998509884
+   },
+   "inset": {
+    "calls": 288,
+    "triangles": 985908,
+    "ms": 3.100000001490116
+   }
+  },
+  {
+   "z": 1101,
+   "phase": "chase",
+   "main": {
+    "calls": 687,
+    "triangles": 1455848,
+    "ms": 8.099999999627471
+   },
+   "inset": {
+    "calls": 282,
+    "triangles": 986524,
+    "ms": 3.099999999627471
+   }
+  },
+  {
+   "z": 1104,
+   "phase": "chase",
+   "main": {
+    "calls": 687,
+    "triangles": 1455264,
+    "ms": 12.700000001117587
+   },
+   "inset": {
+    "calls": 282,
+    "triangles": 978990,
+    "ms": 9
+   }
+  },
+  {
+   "z": 1107,
+   "phase": "chase",
+   "main": {
+    "calls": 685,
+    "triangles": 1444512,
+    "ms": 16.09999999962747
+   },
+   "inset": {
+    "calls": 281,
+    "triangles": 976942,
+    "ms": 8.5
+   }
+  },
+  {
+   "z": 1110,
+   "phase": "chase",
+   "main": {
+    "calls": 685,
+    "triangles": 1444512,
+    "ms": 7.599999999627471
+   },
+   "inset": {
+    "calls": 280,
+    "triangles": 986382,
+    "ms": 3.300000000745058
+   }
+  },
+  {
+   "z": 1113,
+   "phase": "chase",
+   "main": {
+    "calls": 694,
+    "triangles": 1444528,
+    "ms": 6.400000000372529
+   },
+   "inset": {
+    "calls": 289,
+    "triangles": 986398,
+    "ms": 4
+   }
+  },
+  {
+   "z": 1116,
+   "phase": "chase",
+   "main": {
+    "calls": 692,
+    "triangles": 1443189,
+    "ms": 10.199999999254942
+   },
+   "inset": {
+    "calls": 237,
+    "triangles": 1004284,
+    "ms": 3.600000001490116
+   }
+  },
+  {
+   "z": 1119,
+   "phase": "chase",
+   "main": {
+    "calls": 694,
+    "triangles": 1483173,
+    "ms": 10.699999999254942
+   },
+   "inset": {
+    "calls": 195,
+    "triangles": 1010076,
+    "ms": 4
+   }
+  },
+  {
+   "z": 1123,
+   "phase": "chase",
+   "main": {
+    "calls": 692,
+    "triangles": 1483549,
+    "ms": 17.800000000745058
+   },
+   "inset": {
+    "calls": 188,
+    "triangles": 1007580,
+    "ms": 5.399999998509884
+   }
+  },
+  {
+   "z": 1126,
+   "phase": "chase",
+   "main": {
+    "calls": 692,
+    "triangles": 1483549,
+    "ms": 12.800000000745058
+   },
+   "inset": {
+    "calls": 182,
+    "triangles": 916746,
+    "ms": 3
+   },
+   "breakdown": {
+    "far": 2500,
+    "groups": {
+     "Group": {
+      "tris": 181945,
+      "meshes": 47,
+      "far": 3290
+     },
+     "Mesh": {
+      "tris": 1332,
+      "meshes": 3,
+      "far": 1165
+     },
+     "DistantRanges": {
+      "tris": 11648,
+      "meshes": 4,
+      "far": 11
+     },
+     "rescue-station": {
+      "tris": 18,
+      "meshes": 1,
+      "far": 9341
+     },
+     "hazards": {
+      "tris": 32,
+      "meshes": 16,
+      "far": 561
+     },
+     "whiteout-scenery": {
+      "tris": 9714,
+      "meshes": 10,
+      "far": 1165
+     },
+     "SkierModel": {
+      "tris": 1117,
+      "meshes": 4,
+      "far": 3
+     },
+     "Yeti": {
+      "tris": 122592,
+      "meshes": 5,
+      "far": 90
+     },
+     "storm-dome": {
+      "tris": 528,
+      "meshes": 1,
+      "far": 90
+     }
+    }
+   }
+  },
+  {
+   "z": 1129,
+   "phase": "chase",
+   "main": {
+    "calls": 691,
+    "triangles": 1482821,
+    "ms": 9.600000001490116
+   },
+   "inset": {
+    "calls": 182,
+    "triangles": 916746,
+    "ms": 5.299999998882413
+   }
+  },
+  {
+   "z": 1132,
+   "phase": "chase",
+   "main": {
+    "calls": 692,
+    "triangles": 1482965,
+    "ms": 14.099999999627471
+   },
+   "inset": {
+    "calls": 176,
+    "triangles": 866110,
+    "ms": 3.600000001490116
+   }
+  },
+  {
+   "z": 1135,
+   "phase": "chase",
+   "main": {
+    "calls": 690,
+    "triangles": 1487909,
+    "ms": 7.599999999627471
+   },
+   "inset": {
+    "calls": 176,
+    "triangles": 866110,
+    "ms": 5
+   }
+  },
+  {
+   "z": 1138,
+   "phase": "chase",
+   "main": {
+    "calls": 690,
+    "triangles": 1487909,
+    "ms": 6.200000001117587
+   },
+   "inset": {
+    "calls": 178,
+    "triangles": 877666,
+    "ms": 2.099999999627471
+   }
+  },
+  {
+   "z": 1141,
+   "phase": "chase",
+   "main": {
+    "calls": 688,
+    "triangles": 1455105,
+    "ms": 10.699999999254942
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 892914,
+    "ms": 3.200000001117587
+   }
+  },
+  {
+   "z": 1144,
+   "phase": "chase",
+   "main": {
+    "calls": 687,
+    "triangles": 1453353,
+    "ms": 8.900000000372529
+   },
+   "inset": {
+    "calls": 178,
+    "triangles": 894798,
+    "ms": 3
+   }
+  },
+  {
+   "z": 1147,
+   "phase": "chase",
+   "main": {
+    "calls": 686,
+    "triangles": 1452437,
+    "ms": 10.699999999254942
+   },
+   "inset": {
+    "calls": 179,
+    "triangles": 894834,
+    "ms": 8.200000001117587
+   }
+  },
+  {
+   "z": 1150,
+   "phase": "chase",
+   "main": {
+    "calls": 684,
+    "triangles": 1450189,
+    "ms": 10.099999999627471
+   },
+   "inset": {
+    "calls": 180,
+    "triangles": 910886,
+    "ms": 3.199999999254942
+   }
+  },
+  {
+   "z": 1153,
+   "phase": "chase",
+   "main": {
+    "calls": 685,
+    "triangles": 1458893,
+    "ms": 7.199999999254942
+   },
+   "inset": {
+    "calls": 180,
+    "triangles": 910886,
+    "ms": 4.200000001117587
+   }
+  },
+  {
+   "z": 1156,
+   "phase": "chase",
+   "main": {
+    "calls": 685,
+    "triangles": 1458893,
+    "ms": 14.700000001117587
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 908442,
+    "ms": 9.699999999254942
+   }
+  },
+  {
+   "z": 1159,
+   "phase": "chase",
+   "main": {
+    "calls": 681,
+    "triangles": 1407389,
+    "ms": 7
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 908442,
+    "ms": 2.199999999254942
+   }
+  },
+  {
+   "z": 1162,
+   "phase": "chase",
+   "main": {
+    "calls": 684,
+    "triangles": 1446989,
+    "ms": 7.599999999627471
+   },
+   "inset": {
+    "calls": 176,
+    "triangles": 907802,
+    "ms": 2.5
+   }
+  },
+  {
+   "z": 1165,
+   "phase": "chase",
+   "main": {
+    "calls": 683,
+    "triangles": 1444941,
+    "ms": 9
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 908182,
+    "ms": 2.900000000372529
+   }
+  },
+  {
+   "z": 1169,
+   "phase": "chase",
+   "main": {
+    "calls": 684,
+    "triangles": 1446989,
+    "ms": 6.5
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 908182,
+    "ms": 2.5
+   }
+  },
+  {
+   "z": 1172,
+   "phase": "chase",
+   "main": {
+    "calls": 685,
+    "triangles": 1501189,
+    "ms": 6.400000000372529
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 933270,
+    "ms": 2.300000000745058
+   }
+  },
+  {
+   "z": 1175,
+   "phase": "chase",
+   "main": {
+    "calls": 684,
+    "triangles": 1500901,
+    "ms": 6.5
+   },
+   "inset": {
+    "calls": 177,
+    "triangles": 933270,
+    "ms": 2.199999999254942
+   }
+  },
+  {
+   "z": 1178,
+   "phase": "chase",
+   "main": {
+    "calls": 683,
+    "triangles": 1492197,
+    "ms": 15.100000001490116
+   },
+   "inset": {
+    "calls": 178,
+    "triangles": 933910,
+    "ms": 3.399999998509884
+   }
+  },
+  {
+   "z": 1181,
+   "phase": "chase",
+   "main": {
+    "calls": 683,
+    "triangles": 1448421,
+    "ms": 7.299999998882413
+   },
+   "inset": {
+    "calls": 180,
+    "triangles": 933686,
+    "ms": 2.599999999627471
+   }
+  },
+  {
+   "z": 1184,
+   "phase": "chase",
+   "main": {
+    "calls": 682,
+    "triangles": 1441381,
+    "ms": 7.400000000372529
+   },
+   "inset": {
+    "calls": 181,
+    "triangles": 928014,
+    "ms": 2.899999998509884
+   }
+  },
+  {
+   "z": 1187,
+   "phase": "chase",
+   "main": {
+    "calls": 686,
+    "triangles": 1572597,
+    "ms": 20.600000001490116
+   },
+   "inset": {
+    "calls": 186,
+    "triangles": 1062518,
+    "ms": 3.399999998509884
+   }
+  },
+  {
+   "z": 1190,
+   "phase": "chase",
+   "main": {
+    "calls": 686,
+    "triangles": 1574261,
+    "ms": 8.400000000372529
+   },
+   "inset": {
+    "calls": 186,
+    "triangles": 1057526,
+    "ms": 3.800000000745058
+   }
+  },
+  {
+   "z": 1193,
+   "phase": "chase",
+   "main": {
+    "calls": 687,
+    "triangles": 1575797,
+    "ms": 6.5
+   },
+   "inset": {
+    "calls": 186,
+    "triangles": 1051126,
+    "ms": 2.400000000372529
+   }
+  },
+  {
+   "z": 1197,
+   "phase": "chase",
+   "main": {
+    "calls": 699,
+    "triangles": 1761811,
+    "ms": 10.200000001117587
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1225974,
+    "ms": 3.799999998882413
+   }
+  },
+  {
+   "z": 1200,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1759891,
+    "ms": 18.40000000037253
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1225974,
+    "ms": 6.799999998882413
+   }
+  },
+  {
+   "z": 1203,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1759891,
+    "ms": 11.099999999627471
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1225974,
+    "ms": 2.400000000372529
+   },
+   "breakdown": {
+    "far": 2500,
+    "groups": {
+     "Group": {
+      "tris": 169945,
+      "meshes": 42,
+      "far": 3353
+     },
+     "Mesh": {
+      "tris": 1332,
+      "meshes": 3,
+      "far": 1247
+     },
+     "DistantRanges": {
+      "tris": 11648,
+      "meshes": 4,
+      "far": 11
+     },
+     "rescue-station": {
+      "tris": 18,
+      "meshes": 1,
+      "far": 9258
+     },
+     "hazards": {
+      "tris": 2288,
+      "meshes": 21,
+      "far": 478
+     },
+     "whiteout-scenery": {
+      "tris": 9714,
+      "meshes": 10,
+      "far": 1247
+     },
+     "whiteout-storm-cave": {
+      "tris": 774,
+      "meshes": 3,
+      "far": 267
+     },
+     "SkierModel": {
+      "tris": 1117,
+      "meshes": 4,
+      "far": 3
+     },
+     "Yeti": {
+      "tris": 122592,
+      "meshes": 5,
+      "far": 99
+     },
+     "storm-dome": {
+      "tris": 528,
+      "meshes": 1,
+      "far": 99
+     }
+    }
+   }
+  },
+  {
+   "z": 1206,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1759891,
+    "ms": 10.400000000372529
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1225974,
+    "ms": 4.899999998509884
+   }
+  },
+  {
+   "z": 1209,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1759891,
+    "ms": 8
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1225974,
+    "ms": 3.800000000745058
+   }
+  },
+  {
+   "z": 1212,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1759891,
+    "ms": 13
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1225974,
+    "ms": 3.199999999254942
+   }
+  },
+  {
+   "z": 1215,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1760339,
+    "ms": 16.899999998509884
+   },
+   "inset": {
+    "calls": 191,
+    "triangles": 1224654,
+    "ms": 3.300000000745058
+   }
+  },
+  {
+   "z": 1218,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1760339,
+    "ms": 7.700000001117587
+   },
+   "inset": {
+    "calls": 192,
+    "triangles": 1225294,
+    "ms": 3.900000000372529
+   }
+  },
+  {
+   "z": 1221,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1760339,
+    "ms": 11.400000000372529
+   },
+   "inset": {
+    "calls": 192,
+    "triangles": 1225294,
+    "ms": 4.599999999627471
+   }
+  },
+  {
+   "z": 1224,
+   "phase": "chase",
+   "main": {
+    "calls": 700,
+    "triangles": 1760339,
+    "ms": 13.599999999627471
+   },
+   "inset": {
+    "calls": 192,
+    "triangles": 1225294,
+    "ms": 2.799999998882413
+   }
+  },
+  {
+   "z": 1227,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 1950073,
+    "ms": 11.599999999627471
+   },
+   "inset": {
+    "calls": 192,
+    "triangles": 1225294,
+    "ms": 7
+   }
+  },
+  {
+   "z": 1231,
+   "phase": "chase",
+   "main": {
+    "calls": 706,
+    "triangles": 1949497,
+    "ms": 13
+   },
+   "inset": {
+    "calls": 192,
+    "triangles": 1225294,
+    "ms": 3.200000001117587
+   }
+  },
+  {
+   "z": 1234,
+   "phase": "chase",
+   "main": {
+    "calls": 706,
+    "triangles": 1949497,
+    "ms": 12.400000000372529
+   },
+   "inset": {
+    "calls": 193,
+    "triangles": 1225942,
+    "ms": 6.800000000745058
+   }
+  },
+  {
+   "z": 1237,
+   "phase": "chase",
+   "main": {
+    "calls": 705,
+    "triangles": 1938669,
+    "ms": 6.099999999627471
+   },
+   "inset": {
+    "calls": 196,
+    "triangles": 1231070,
+    "ms": 3
+   }
+  },
+  {
+   "z": 1240,
+   "phase": "chase",
+   "main": {
+    "calls": 710,
+    "triangles": 2103199,
+    "ms": 7.200000001117587
+   },
+   "inset": {
+    "calls": 198,
+    "triangles": 1239966,
+    "ms": 2.599999999627471
+   }
+  },
+  {
+   "z": 1243,
+   "phase": "chase",
+   "main": {
+    "calls": 709,
+    "triangles": 2101366,
+    "ms": 10.599999999627471
+   },
+   "inset": {
+    "calls": 198,
+    "triangles": 1239966,
+    "ms": 2.700000001117587
+   }
+  },
+  {
+   "z": 1246,
+   "phase": "chase",
+   "main": {
+    "calls": 708,
+    "triangles": 2099062,
+    "ms": 6.600000001490116
+   },
+   "inset": {
+    "calls": 198,
+    "triangles": 1239966,
+    "ms": 2.5
+   }
+  },
+  {
+   "z": 1249,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 2090358,
+    "ms": 12.300000000745058
+   },
+   "inset": {
+    "calls": 200,
+    "triangles": 1250390,
+    "ms": 3.299999998882413
+   }
+  },
+  {
+   "z": 1252,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 2075382,
+    "ms": 9.300000000745058
+   },
+   "inset": {
+    "calls": 200,
+    "triangles": 1250390,
+    "ms": 3.300000000745058
+   }
+  },
+  {
+   "z": 1255,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 2076064,
+    "ms": 7.599999999627471
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 1218150,
+    "ms": 3.400000000372529
+   }
+  },
+  {
+   "z": 1258,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 2076064,
+    "ms": 9.099999999627471
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 1218150,
+    "ms": 3.400000000372529
+   }
+  },
+  {
+   "z": 1261,
+   "phase": "chase",
+   "main": {
+    "calls": 707,
+    "triangles": 2087148,
+    "ms": 6.199999999254942
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 1218150,
+    "ms": 2.099999999627471
+   }
+  },
+  {
+   "z": 1264,
+   "phase": "chase",
+   "main": {
+    "calls": 706,
+    "triangles": 2069452,
+    "ms": 8.300000000745058
+   },
+   "inset": {
+    "calls": 194,
+    "triangles": 1218150,
+    "ms": 2.5
+   }
+  },
+  {
+   "z": 1268,
+   "phase": "chase",
+   "main": {
+    "calls": 706,
+    "triangles": 2054684,
+    "ms": 8.599999999627471
+   },
+   "inset": {
+    "calls": 195,
+    "triangles": 1218790,
+    "ms": 3.800000000745058
+   }
+  },
+  {
+   "z": 1271,
+   "phase": "chase",
+   "main": {
+    "calls": 701,
+    "triangles": 2025958,
+    "ms": 37.80000000074506
+   },
+   "inset": {
+    "calls": 195,
+    "triangles": 1218790,
+    "ms": 7
+   }
+  },
+  {
+   "z": 1274,
+   "phase": "chase",
+   "main": {
+    "calls": 699,
+    "triangles": 1972341,
+    "ms": 9.599999999627471
+   },
+   "inset": {
+    "calls": 195,
+    "triangles": 1218790,
+    "ms": 3.100000001490116
+   }
+  },
+  {
+   "z": 1277,
+   "phase": "chase",
+   "main": {
+    "calls": 701,
+    "triangles": 1973617,
+    "ms": 7.900000000372529
+   },
+   "inset": {
+    "calls": 195,
+    "triangles": 1218790,
+    "ms": 2.799999998882413
+   }
+  },
+  {
+   "z": 1280,
+   "phase": "chase",
+   "main": {
+    "calls": 696,
+    "triangles": 1973617,
+    "ms": 11.400000000372529
+   },
+   "inset": {
+    "calls": 180,
+    "triangles": 1218774,
+    "ms": 4.599999999627471
+   },
+   "breakdown": {
+    "far": 2500,
+    "groups": {
+     "Group": {
+      "tris": 189449,
+      "meshes": 44,
+      "far": 3421
+     },
+     "Mesh": {
+      "tris": 1332,
+      "meshes": 3,
+      "far": 1329
+     },
+     "DistantRanges": {
+      "tris": 11648,
+      "meshes": 4,
+      "far": 11
+     },
+     "rescue-station": {
+      "tris": 18,
+      "meshes": 1,
+      "far": 9176
+     },
+     "hazards": {
+      "tris": 32,
+      "meshes": 16,
+      "far": 395
+     },
+     "whiteout-scenery": {
+      "tris": 9714,
+      "meshes": 10,
+      "far": 1329
+     },
+     "whiteout-storm-cave": {
+      "tris": 774,
+      "meshes": 3,
+      "far": 350
+     },
+     "SkierModel": {
+      "tris": 1117,
+      "meshes": 4,
+      "far": 3
+     },
+     "Yeti": {
+      "tris": 122592,
+      "meshes": 5,
+      "far": 108
+     },
+     "storm-dome": {
+      "tris": 528,
+      "meshes": 1,
+      "far": 108
+     }
+    }
+   }
+  },
+  {
+   "z": 1283,
+   "phase": "chase",
+   "main": {
+    "calls": 702,
+    "triangles": 1967390,
+    "ms": 12.599999999627471
+   },
+   "inset": {
+    "calls": 178,
+    "triangles": 1216802,
+    "ms": 8.599999999627471
+   }
+  },
+  {
+   "z": 1286,
+   "phase": "chase",
+   "main": {
+    "calls": 703,
+    "triangles": 1967750,
+    "ms": 11.599999999627471
+   },
+   "inset": {
+    "calls": 178,
+    "triangles": 1216802,
+    "ms": 6.400000000372529
+   }
+  },
+  {
+   "z": 1289,
+   "phase": "chase",
+   "main": {
+    "calls": 698,
+    "triangles": 1860380,
+    "ms": 10.5
+   },
+   "inset": {
+    "calls": 179,
+    "triangles": 1225506,
+    "ms": 8.5
+   }
+  },
+  {
+   "z": 1292,
+   "phase": "chase",
+   "main": {
+    "calls": 696,
+    "triangles": 1831920,
+    "ms": 7
+   },
+   "inset": {
+    "calls": 179,
+    "triangles": 1225506,
+    "ms": 2.600000001490116
+   }
+  },
+  {
+   "z": 1296,
+   "phase": "chase",
+   "main": {
+    "calls": 697,
+    "triangles": 1831956,
+    "ms": 8.699999999254942
+   },
+   "inset": {
+    "calls": 180,
+    "triangles": 1226466,
+    "ms": 3.099999999627471
+   }
+  },
+  {
+   "z": 1299,
+   "phase": "chase",
+   "main": {
+    "calls": 687,
+    "triangles": 1854276,
+    "ms": 9.599999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1302,
+   "phase": "chase",
+   "main": {
+    "calls": 686,
+    "triangles": 1827182,
+    "ms": 11.900000000372529
+   },
+   "inset": null
+  },
+  {
+   "z": 1305,
+   "phase": "chase",
+   "main": {
+    "calls": 685,
+    "triangles": 1768302,
+    "ms": 6.899999998509884
+   },
+   "inset": null
+  },
+  {
+   "z": 1308,
+   "phase": "chase",
+   "main": {
+    "calls": 683,
+    "triangles": 1740550,
+    "ms": 7.800000000745058
+   },
+   "inset": null
+  },
+  {
+   "z": 1311,
+   "phase": "chase",
+   "main": {
+    "calls": 681,
+    "triangles": 1726470,
+    "ms": 10
+   },
+   "inset": null
+  },
+  {
+   "z": 1314,
+   "phase": "chase",
+   "main": {
+    "calls": 681,
+    "triangles": 1729798,
+    "ms": 15.299999998882413
+   },
+   "inset": null
+  },
+  {
+   "z": 1317,
+   "phase": "chase",
+   "main": {
+    "calls": 680,
+    "triangles": 1730414,
+    "ms": 7
+   },
+   "inset": null
+  },
+  {
+   "z": 1320,
+   "phase": "chase",
+   "main": {
+    "calls": 692,
+    "triangles": 1748030,
+    "ms": 13.400000000372529
+   },
+   "inset": null
+  },
+  {
+   "z": 1323,
+   "phase": "chase",
+   "main": {
+    "calls": 692,
+    "triangles": 1748030,
+    "ms": 10
+   },
+   "inset": null
+  },
+  {
+   "z": 1326,
+   "phase": "chase",
+   "main": {
+    "calls": 691,
+    "triangles": 1739326,
+    "ms": 8.199999999254942
+   },
+   "inset": null
+  },
+  {
+   "z": 1329,
+   "phase": "chase",
+   "main": {
+    "calls": 689,
+    "triangles": 1714686,
+    "ms": 5.900000000372529
+   },
+   "inset": null
+  },
+  {
+   "z": 1332,
+   "phase": "chase",
+   "main": {
+    "calls": 686,
+    "triangles": 1711298,
+    "ms": 6.899999998509884
+   },
+   "inset": null
+  },
+  {
+   "z": 1335,
+   "phase": "chase",
+   "main": {
+    "calls": 684,
+    "triangles": 1687399,
+    "ms": 12.300000000745058
+   },
+   "inset": null
+  },
+  {
+   "z": 1338,
+   "phase": "chase",
+   "main": {
+    "calls": 676,
+    "triangles": 1573579,
+    "ms": 8.5
+   },
+   "inset": null
+  },
+  {
+   "z": 1341,
+   "phase": "chase",
+   "main": {
+    "calls": 674,
+    "triangles": 1531899,
+    "ms": 9.300000000745058
+   },
+   "inset": null
+  },
+  {
+   "z": 1345,
+   "phase": "chase",
+   "main": {
+    "calls": 671,
+    "triangles": 1531441,
+    "ms": 10.099999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1348,
+   "phase": "chase",
+   "main": {
+    "calls": 662,
+    "triangles": 1397549,
+    "ms": 7.099999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1351,
+   "phase": "chase",
+   "main": {
+    "calls": 663,
+    "triangles": 1397551,
+    "ms": 7.900000000372529
+   },
+   "inset": null
+  },
+  {
+   "z": 1354,
+   "phase": "chase",
+   "main": {
+    "calls": 662,
+    "triangles": 1396823,
+    "ms": 14.200000001117587
+   },
+   "inset": null
+  },
+  {
+   "z": 1357,
+   "phase": "chase",
+   "main": {
+    "calls": 662,
+    "triangles": 1396823,
+    "ms": 10.100000001490116
+   },
+   "inset": null,
+   "breakdown": {
+    "far": 2500,
+    "groups": {
+     "Group": {
+      "tris": 173633,
+      "meshes": 47,
+      "far": 3434
+     },
+     "Mesh": {
+      "tris": 1332,
+      "meshes": 3,
+      "far": 1345
+     },
+     "DistantRanges": {
+      "tris": 11648,
+      "meshes": 4,
+      "far": 55
+     },
+     "rescue-station": {
+      "tris": 18,
+      "meshes": 1,
+      "far": 9159
+     },
+     "hazards": {
+      "tris": 16,
+      "meshes": 8,
+      "far": 68
+     },
+     "whiteout-scenery": {
+      "tris": 8476,
+      "meshes": 11,
+      "far": 1345
+     },
+     "whiteout-storm-cave": {
+      "tris": 774,
+      "meshes": 3,
+      "far": 366
+     },
+     "SkierModel": {
+      "tris": 1117,
+      "meshes": 4,
+      "far": 65
+     },
+     "Yeti": {
+      "tris": 122592,
+      "meshes": 5,
+      "far": 49
+     },
+     "storm-dome": {
+      "tris": 528,
+      "meshes": 1,
+      "far": 49
+     }
+    }
+   }
+  },
+  {
+   "z": 1360,
+   "phase": "chase",
+   "main": {
+    "calls": 663,
+    "triangles": 1398703,
+    "ms": 15.099999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1363,
+   "phase": "chase",
+   "main": {
+    "calls": 662,
+    "triangles": 1377423,
+    "ms": 11.799999998882413
+   },
+   "inset": null
+  },
+  {
+   "z": 1366,
+   "phase": "chase",
+   "main": {
+    "calls": 662,
+    "triangles": 1377423,
+    "ms": 10.599999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1369,
+   "phase": "chase",
+   "main": {
+    "calls": 661,
+    "triangles": 1357663,
+    "ms": 10.699999999254942
+   },
+   "inset": null
+  },
+  {
+   "z": 1372,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1346655,
+    "ms": 10.599999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1375,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1326255,
+    "ms": 9.200000001117587
+   },
+   "inset": null
+  },
+  {
+   "z": 1378,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1326255,
+    "ms": 11.299999998882413
+   },
+   "inset": null
+  },
+  {
+   "z": 1381,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1326255,
+    "ms": 6.699999999254942
+   },
+   "inset": null
+  },
+  {
+   "z": 1384,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1326255,
+    "ms": 6.599999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1387,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1326255,
+    "ms": 8.899999998509884
+   },
+   "inset": null
+  },
+  {
+   "z": 1390,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1337903,
+    "ms": 11.800000000745058
+   },
+   "inset": null
+  },
+  {
+   "z": 1393,
+   "phase": "chase",
+   "main": {
+    "calls": 663,
+    "triangles": 1354427,
+    "ms": 13.599999999627471
+   },
+   "inset": null
+  },
+  {
+   "z": 1395,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1356779,
+    "ms": 8.400000000372529
+   },
+   "inset": null
+  },
+  {
+   "z": 1397,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1356779,
+    "ms": 9.400000000372529
+   },
+   "inset": null
+  },
+  {
+   "z": 1399,
+   "phase": "chase",
+   "main": {
+    "calls": 672,
+    "triangles": 1353979,
+    "ms": 9.100000001490116
+   },
+   "inset": null
+  },
+  {
+   "z": 1401,
+   "phase": "chase",
+   "main": {
+    "calls": 672,
+    "triangles": 1355643,
+    "ms": 12.300000000745058
+   },
+   "inset": null
+  },
+  {
+   "z": 1403,
+   "phase": "chase",
+   "main": {
+    "calls": 671,
+    "triangles": 1354235,
+    "ms": 6.800000000745058
+   },
+   "inset": null
+  },
+  {
+   "z": 1405,
+   "phase": "chase",
+   "main": {
+    "calls": 670,
+    "triangles": 1354163,
+    "ms": 12.599999999627471
+   },
+   "inset": {
+    "calls": 182,
+    "triangles": 1007326,
+    "ms": 5.900000000372529
+   }
+  },
+  {
+   "z": 1407,
+   "phase": "chase",
+   "main": {
+    "calls": 669,
+    "triangles": 1353767,
+    "ms": 7.799999998882413
+   },
+   "inset": {
+    "calls": 178,
+    "triangles": 1008718,
+    "ms": 11
+   }
+  },
+  {
+   "z": 1409,
+   "phase": "chase",
+   "main": {
+    "calls": 655,
+    "triangles": 1353852,
+    "ms": 11.5
+   },
+   "inset": {
+    "calls": 166,
+    "triangles": 1011406,
+    "ms": 6
+   }
+  },
+  {
+   "z": 1412,
+   "phase": "chase",
+   "main": {
+    "calls": 658,
+    "triangles": 1369292,
+    "ms": 10.400000000372529
+   },
+   "inset": {
+    "calls": 166,
+    "triangles": 1011406,
+    "ms": 6.599999999627471
+   }
+  },
+  {
+   "z": 1414,
+   "phase": "chase",
+   "main": {
+    "calls": 658,
+    "triangles": 1369292,
+    "ms": 12.599999999627471
+   },
+   "inset": {
+    "calls": 163,
+    "triangles": 1009174,
+    "ms": 5
+   }
+  },
+  {
+   "z": 1416,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1377996,
+    "ms": 12
+   },
+   "inset": {
+    "calls": 164,
+    "triangles": 1020934,
+    "ms": 3.400000000372529
+   }
+  },
+  {
+   "z": 1419,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1428172,
+    "ms": 15.699999999254942
+   },
+   "inset": {
+    "calls": 171,
+    "triangles": 1046046,
+    "ms": 5.400000000372529
+   }
+  },
+  {
+   "z": 1421,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1429836,
+    "ms": 19.40000000037253
+   },
+   "inset": {
+    "calls": 172,
+    "triangles": 1046070,
+    "ms": 4
+   },
+   "breakdown": {
+    "far": 2500,
+    "groups": {
+     "Group": {
+      "tris": 217265,
+      "meshes": 48,
+      "far": 3541
+     },
+     "Mesh": {
+      "tris": 1332,
+      "meshes": 3,
+      "far": 1479
+     },
+     "DistantRanges": {
+      "tris": 11648,
+      "meshes": 4,
+      "far": 10
+     },
+     "rescue-station": {
+      "tris": 18,
+      "meshes": 1,
+      "far": 9025
+     },
+     "hazards": {
+      "tris": 816,
+      "meshes": 11,
+      "far": 98
+     },
+     "whiteout-scenery": {
+      "tris": 9448,
+      "meshes": 12,
+      "far": 1479
+     },
+     "whiteout-storm-cave": {
+      "tris": 774,
+      "meshes": 3,
+      "far": 500
+     },
+     "SkierModel": {
+      "tris": 1117,
+      "meshes": 4,
+      "far": 3
+     },
+     "Yeti": {
+      "tris": 122592,
+      "meshes": 5,
+      "far": 106
+     },
+     "storm-dome": {
+      "tris": 528,
+      "meshes": 1,
+      "far": 106
+     }
+    }
+   }
+  },
+  {
+   "z": 1424,
+   "phase": "chase",
+   "main": {
+    "calls": 659,
+    "triangles": 1429836,
+    "ms": 13.400000000372529
+   },
+   "inset": {
+    "calls": 172,
+    "triangles": 1046070,
+    "ms": 6.699999999254942
+   }
+  },
+  {
+   "z": 1426,
+   "phase": "chase",
+   "main": {
+    "calls": 658,
+    "triangles": 1427532,
+    "ms": 7.5
+   },
+   "inset": {
+    "calls": 172,
+    "triangles": 1039670,
+    "ms": 3.599999999627471
+   }
+  },
+  {
+   "z": 1429,
+   "phase": "chase",
+   "main": {
+    "calls": 658,
+    "triangles": 1430860,
+    "ms": 12.699999999254942
+   },
+   "inset": {
+    "calls": 172,
+    "triangles": 1039670,
+    "ms": 4.800000000745058
+   }
+  },
+  {
+   "z": 1431,
+   "phase": "chase",
+   "main": {
+    "calls": 658,
+    "triangles": 1432972,
+    "ms": 12.400000000372529
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1029678,
+    "ms": 3.599999999627471
+   }
+  },
+  {
+   "z": 1434,
+   "phase": "chase",
+   "main": {
+    "calls": 657,
+    "triangles": 1432396,
+    "ms": 8.199999999254942
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1038798,
+    "ms": 3.200000001117587
+   }
+  },
+  {
+   "z": 1436,
+   "phase": "chase",
+   "main": {
+    "calls": 656,
+    "triangles": 1374412,
+    "ms": 10
+   },
+   "inset": {
+    "calls": 165,
+    "triangles": 1020610,
+    "ms": 3.699999999254942
+   }
+  },
+  {
+   "z": 1439,
+   "phase": "chase",
+   "main": {
+    "calls": 657,
+    "triangles": 1366092,
+    "ms": 6.799999998882413
+   },
+   "inset": {
+    "calls": 162,
+    "triangles": 1019130,
+    "ms": 2.300000000745058
+   }
+  },
+  {
+   "z": 1442,
+   "phase": "chase",
+   "main": {
+    "calls": 663,
+    "triangles": 1367244,
+    "ms": 10.200000001117587
+   },
+   "inset": {
+    "calls": 163,
+    "triangles": 1019858,
+    "ms": 3.799999998882413
+   }
+  },
+  {
+   "z": 1444,
+   "phase": "chase",
+   "main": {
+    "calls": 668,
+    "triangles": 1460828,
+    "ms": 14.800000000745058
+   },
+   "inset": {
+    "calls": 165,
+    "triangles": 1098848,
+    "ms": 7
+   }
+  },
+  {
+   "z": 1447,
+   "phase": "chase",
+   "main": {
+    "calls": 667,
+    "triangles": 1460612,
+    "ms": 8.799999998882413
+   },
+   "inset": {
+    "calls": 166,
+    "triangles": 1101908,
+    "ms": 5
+   }
+  },
+  {
+   "z": 1450,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1592558,
+    "ms": 11
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1224228,
+    "ms": 2.400000000372529
+   }
+  },
+  {
+   "z": 1453,
+   "phase": "chase",
+   "main": {
+    "calls": 674,
+    "triangles": 1593402,
+    "ms": 5.5
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1217828,
+    "ms": 2.400000000372529
+   }
+  },
+  {
+   "z": 1456,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1584698,
+    "ms": 6.699999999254942
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1211428,
+    "ms": 2.700000001117587
+   }
+  },
+  {
+   "z": 1458,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1584698,
+    "ms": 13.699999999254942
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1211428,
+    "ms": 3.300000000745058
+   }
+  },
+  {
+   "z": 1461,
+   "phase": "chase",
+   "main": {
+    "calls": 674,
+    "triangles": 1586746,
+    "ms": 7.699999999254942
+   },
+   "inset": {
+    "calls": 170,
+    "triangles": 1211428,
+    "ms": 2.700000001117587
+   }
+  },
+  {
+   "z": 1464,
+   "phase": "chase",
+   "main": {
+    "calls": 665,
+    "triangles": 1586730,
+    "ms": 20.5
+   },
+   "inset": {
+    "calls": 161,
+    "triangles": 1211412,
+    "ms": 9.800000000745058
+   }
+  },
+  {
+   "z": 1467,
+   "phase": "chase",
+   "main": {
+    "calls": 665,
+    "triangles": 1586474,
+    "ms": 8.5
+   },
+   "inset": {
+    "calls": 161,
+    "triangles": 1211412,
+    "ms": 2.200000001117587
+   }
+  },
+  {
+   "z": 1470,
+   "phase": "chase",
+   "main": {
+    "calls": 665,
+    "triangles": 1586474,
+    "ms": 11.5
+   },
+   "inset": {
+    "calls": 168,
+    "triangles": 1211436,
+    "ms": 4.399999998509884
+   }
+  },
+  {
+   "z": 1473,
+   "phase": "chase",
+   "main": {
+    "calls": 666,
+    "triangles": 1586958,
+    "ms": 8.400000000372529
+   },
+   "inset": {
+    "calls": 171,
+    "triangles": 1212928,
+    "ms": 6.099999999627471
+   }
+  },
+  {
+   "z": 1476,
+   "phase": "chase",
+   "main": {
+    "calls": 666,
+    "triangles": 1586958,
+    "ms": 9.400000000372529
+   },
+   "inset": {
+    "calls": 171,
+    "triangles": 1212928,
+    "ms": 2.5
+   }
+  },
+  {
+   "z": 1479,
+   "phase": "chase",
+   "main": {
+    "calls": 667,
+    "triangles": 1587678,
+    "ms": 11.400000000372529
+   },
+   "inset": {
+    "calls": 182,
+    "triangles": 1213164,
+    "ms": 7.900000000372529
+   }
+  },
+  {
+   "z": 1482,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1676702,
+    "ms": 10.699999999254942
+   },
+   "inset": {
+    "calls": 217,
+    "triangles": 1214240,
+    "ms": 5
+   }
+  },
+  {
+   "z": 1485,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1676702,
+    "ms": 10.800000000745058
+   },
+   "inset": {
+    "calls": 258,
+    "triangles": 1215770,
+    "ms": 12.099999999627471
+   }
+  },
+  {
+   "z": 1488,
+   "phase": "chase",
+   "main": {
+    "calls": 673,
+    "triangles": 1676702,
+    "ms": 6.5
+   },
+   "inset": {
+    "calls": 272,
+    "triangles": 1216274,
+    "ms": 6.299999998882413
+   }
+  }
+ ]
+}

@@ -3,7 +3,6 @@
  * Mirrors the rules in GameSession without any rendering. Works for any course: classic,
  * generated finite lengths, and Endless (bounded by `maxZ`).
  */
-import * as THREE from 'three';
 import { Mountain, SEED_DEFAULT, type Encounter } from '../world/course';
 import { ObstacleField, generateObstacles } from '../physics/obstacles';
 import { PHYS_DT, SkierPhysics, type SkierInput, type SkierState } from '../physics/SkierPhysics';
@@ -11,6 +10,7 @@ import { BiomeEnvironment } from '../world/capabilities/environment';
 import { YetiAI } from '../yeti/YetiAI';
 import { yetiSpawnAfterCinematic } from '../yeti/spawn';
 import { SnowballBarrage, SNOWBALL, clampToPiste, type SnowballEvent } from '../yeti/Snowballs';
+import { startCanonicalChase, type CaveSpawn } from '../cinematic/caveHandoff';
 
 export interface SimResult {
   outcome: 'victory' | 'caught' | 'timeout' | 'distance';
@@ -41,6 +41,31 @@ export function worldFor(seed = SEED_DEFAULT) {
   return cached;
 }
 
+/**
+ * (round 7, F6-5) a human-plausible snowball reader: it notices a mark only after a reaction time, may
+ * not notice it at all, and steers away less firmly. Decisions are deterministic per ball (hashed from
+ * the landing point and the model's seed), so identical seeds give identical runs.
+ */
+export interface DodgeModel {
+  /** seconds from the throw until the mark is acted on (perception + decision) */
+  reaction: number;
+  /** probability that a mark is not noticed at all */
+  miss: number;
+  /** steer correction applied while avoiding (the perfect reader uses 0.5) */
+  strength: number;
+  /** stirs the per-ball decisions */
+  seed: number;
+}
+/** reaction ≈ 0.6 s and 25 % unnoticed: an attentive but ordinary player (see balance/r7/README.md) */
+export const HUMAN_DODGE: DodgeModel = { reaction: 0.6, miss: 0.25, strength: 0.4, seed: 1 };
+
+function ballNoticed(b: { to: { x: number; z: number } }, m: DodgeModel): boolean {
+  let h = Math.imul(Math.round(b.to.x * 100) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round(b.to.z * 100), 0xc2b2ae35) ^ Math.imul(m.seed, 0x27d4eb2f);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return (h >>> 0) / 4294967296 >= m.miss;
+}
+
 export interface SimOptions {
   maxTime?: number;
   log?: string[] | null;
@@ -53,8 +78,12 @@ export interface SimOptions {
   yetiSpeed?: number;
   /** Hard: the Yeti throws snowballs (the driver does not dodge them) */
   snowballs?: boolean;
-  /** with snowballs: the driver reads the marked landing zones and changes line (a player who watches) */
-  dodge?: boolean;
+  /**
+   * with snowballs: the driver reads the marked landing zones and changes line (a player who watches).
+   * `true` is the perfect reader (sees every mark the instant it appears). A {@link DodgeModel} is a
+   * human-plausible one (round 7: review F6-5 — Hard was measured only with the perfect reader).
+   */
+  dodge?: boolean | DodgeModel;
   /**
    * the location's physics environment (surface, weather, hazards). Default: a BiomeEnvironment
    * for the mountain's biome and the field's seed (identity on Alpine); null = none.
@@ -67,6 +96,18 @@ export interface SimOptions {
    * with `start` true): the encounter, the time into the chase, the skier and the Yeti
    */
   trace?: (e: Encounter, ct: number, s: SkierState, yeti: YetiAI, start: boolean) => void;
+  /**
+   * (round 9, W-110 analysis) every snowball event as it happens (wind-up, throw, landing, hit), with the
+   * physics time and the skier. Analysis only.
+   */
+  onSnowball?: (e: SnowballEvent, t: number, s: SkierState) => void;
+  /**
+   * (round 9, W-110 analysis) replaces the input after the driver and the snowball reader have run (an
+   * oracle branch's own steering); returning `inp` unchanged leaves the run as it was. Analysis only.
+   */
+  inputOverride?: (s: SkierState, t: number, inp: SkierInput) => SkierInput;
+  /** start each chase (default: the canonical hand-off, caveHandoff.ts) — measurement of other hand-offs */
+  handoff?: (yeti: YetiAI, spawn: CaveSpawn, e: Encounter) => void;
 }
 
 export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierState, t: number) => SkierInput, opts: SimOptions = {}): SimResult {
@@ -115,6 +156,9 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
   };
   while (t < maxTime) {
     const s = phys.s;
+    // (W-089) hazards stream ahead as in the game (World.stream → environment.stream: z − 80 … z + 400),
+    // so a weather-reading driver and the alert logic see what a player would
+    env?.stream(s.pos.z);
     if (opts.streaming) {
       f.ensure(s.pos.z - 300, s.pos.z + 700);
       f.release(s.pos.z - 400, s.pos.z + 800);
@@ -122,10 +166,14 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
       peakBands = Math.max(peakBands, f.bandCount);
     }
     const inp = driver(s, t);
-    if (balls && opts.dodge && !s.crashed) {
+    if (balls && opts.dodge && !s.crashed && s.grounded) {
       // read the marks: if the current line runs through a landing zone, steer out of it
+      // (round 4: only on the snow — round 3's dodge also yanked the skis round in the air, and the
+      // landing that followed was sideways: the expert's Alpine Classic Hard Standard crash at 215.6 s)
+      const model = typeof opts.dodge === 'object' ? opts.dodge : null;
       for (const b of balls.balls) {
         if (b.landed) continue;
+        if (model && (b.t < model.reaction || !ballNoticed(b, model))) continue;
         // the whole danger window (the end of the fall + the splash), not just the impact instant
         const rem = b.flight - b.t;
         let px = 0;
@@ -146,12 +194,12 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
         if (d < SNOWBALL.hitRadius + 1.5) {
           const toCentre = m.centerX(b.to.z) - b.to.x;
           const dir = Math.abs(px - b.to.x) > 0.6 ? Math.sign(px - b.to.x) : Math.sign(toCentre) || 1;
-          inp.steer = Math.max(-1, Math.min(1, inp.steer - dir * 0.5));
+          inp.steer = Math.max(-1, Math.min(1, inp.steer - dir * (model ? model.strength : 0.5)));
           break;
         }
       }
     }
-    phys.step(inp, PHYS_DT);
+    phys.step(opts.inputOverride ? opts.inputOverride(s, t, inp) : inp, PHYS_DT);
     for (const e of phys.drainEvents()) if (e.type === 'crash' && log) log.push(`${t.toFixed(1)}s z=${s.pos.z.toFixed(0)} ${e.reason}`);
     t += PHYS_DT;
     if (s.pos.z > nextEncCheck) {
@@ -164,8 +212,8 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
         // cinematic happens here (simulation frozen) — then the yeti leaps out of the cave
         const sp = yetiSpawnAfterCinematic(m, e.anchor);
         yeti.speedMul = Math.min(1.33, e.speedMul * (opts.yetiSpeed ?? 1));
-        yeti.place(sp.pos.x, sp.pos.z, sp.heading, sp.pos.y - m.heightAt(sp.pos.x, sp.pos.z));
-        yeti.startChase(new THREE.Vector3(sp.leap.x, sp.leap.y, sp.leap.z));
+        if (opts.handoff) opts.handoff(yeti, sp, e);
+        else startCanonicalChase(yeti, sp, (x, z) => m.heightAt(x, z));
         balls?.reset();
         chaseStart = t;
         if (firstChase < 0) firstChase = t;
@@ -191,6 +239,8 @@ export function simulateCourse(m: Mountain, f: ObstacleField, driver: (s: SkierS
         ballEv.length = 0;
         balls.update(PHYS_DT, yeti.pos, s, yeti.phase === 'chase' && !yeti.airborne, ballEv);
         for (const e of ballEv) {
+          opts.onSnowball?.(e, t, s);
+          if (e.type === 'windup') yeti.beginThrow();
           if (e.type !== 'hit' || e.hit === 'miss') continue;
           phys.knock(e.hit === 'direct' ? SNOWBALL.directKeep : SNOWBALL.nearKeep, e.hit === 'direct' ? SNOWBALL.directWobble : SNOWBALL.nearWobble);
           if (log) log.push(`${t.toFixed(1)}s snowball ${e.hit} (${e.distance.toFixed(1)} m)`);

@@ -116,9 +116,12 @@ describe('Hard mode snowballs', () => {
       expect(reader.snowballs!.throws).toBeGreaterThan(10);
       expect(reader.snowballs!.hits).toBeLessThan(reader.snowballs!.throws / 5);
       const ignorer = simulateGenerated(seed, 3000, drive, { maxTime: 600, yetiSpeed: 1.07, snowballs: true });
-      expect(ignorer.snowballs!.hits).toBeGreaterThan(0);
-      // getting hit is costly: caught, or a much closer chase than the reader's
-      expect(ignorer.outcome === 'caught' || ignorer.minGap < reader.minGap - 5, `seed ${seed}: ${ignorer.outcome} ${ignorer.minGap} vs ${reader.minGap}`).toBe(true);
+      expect(ignorer.snowballs!.hits).toBeGreaterThan(reader.snowballs!.hits + 3);
+      // getting hit is costly: caught, or clearly slower down the mountain (round 9, W-110: a throw now
+      // costs the Yeti a stride too, so on these two seeds the hits no longer close the chase by 12–18 m;
+      // they cost ~7 s over the Sprint), and ignoring the marks never leaves the chase better off
+      expect(ignorer.outcome === 'caught' || ignorer.time > reader.time + 4, `seed ${seed}: ${ignorer.outcome} ${ignorer.time} vs ${reader.time}`).toBe(true);
+      expect(ignorer.minGap, `seed ${seed}`).toBeLessThanOrEqual(reader.minGap + 0.01);
     }
   }, 120000);
 });

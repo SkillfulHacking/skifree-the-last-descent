@@ -1,0 +1,14 @@
+
+ RUN  v5.1.0 /home/claude/sf-wo
+
+
+cornice roots: gather 21.9 ms (rays 8.69 ms) vs Raycaster 127.6 ms, 1107 triangles kept
+
+ Test Files  78 passed (78)
+      Tests  581 passed (581)
+   Start at  16:42:26
+   Duration  730.55s (tests 97%, import 2%, transform 1%)
+
+    Isolate  78 workers spawned · ~176ms startup each (spawn + environment, per file)
+             at least ~13.56s faster with isolate: false — reuses workers across files instead of one per file
+

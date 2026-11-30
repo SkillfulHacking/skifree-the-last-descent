@@ -1,0 +1,2 @@
+K = G (production C + large needle clusters)
+M = base (production C, commit 2278a5d+ build with the rope/edge HUD/caption placement)

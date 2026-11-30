@@ -1,0 +1,9 @@
+[1/4] tests/e2e/a11y.spec.ts:68:3 › RUN. clears the rear-view inset and the skier at UI scale 1
+UI 1: RUN. over the window 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109 | 264,372 h109
+UI 1: inset bottom 238, RUN. 264–580 × 372–481, skier x 600–690, helmet y 362
+[2/4] tests/e2e/a11y.spec.ts:68:3 › RUN. clears the rear-view inset and the skier at UI scale 1.5
+UI 1.5: RUN. over the window 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162 | 95,346 h162
+UI 1.5: inset bottom 277, RUN. 95–570 × 346–508, skier x 600–690, helmet y 362
+[3/4] tests/e2e/a11y.spec.ts:115:1 › captions are announced and vibration follows its setting
+[4/4] tests/e2e/a11y.spec.ts:166:1 › controller Start pauses a first cave cinematic (does not skip it)
+  4 passed (33.6m)

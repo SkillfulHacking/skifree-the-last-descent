@@ -1,0 +1,6 @@
+shot_1=gameplay_0_clear
+shot_2=gameplay_1_clear
+shot_3=gameplay_2_clear
+shot_4=closest_approach_clear
+shot_5=terrain_view_clear
+shot_6=gameplay_0_storm

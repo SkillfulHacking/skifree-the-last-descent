@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { clamp, damp, smoothstep, wrapAngle } from '../core/rng';
 import type { YetiMode } from '../core/types';
+import { TUNING } from '../physics/SkierPhysics';
 import type { Mountain } from '../world/course';
 import type { ObstacleField } from '../physics/obstacles';
 
@@ -25,6 +26,63 @@ export const YETI = {
   accel: 6.5,
   catchUpGap: 60, // beyond this distance the yeti pushes harder
   catchUpBoost: 9,
+  /**
+   * Round 6 (owner ruling 2): every distance-dependent part of the pursuit, named so it can be measured
+   * and switched off. Defaults reproduce rounds 1–5 exactly (see tests/unit/yeti_pursuit.test.ts).
+   *  - near: + catchUpBoost m/s ramping in from catchUpGap to catchUpGap + nearSpan m behind;
+   *  - far: + farBoost m/s ramping in from farFrom to farTo m behind;
+   *  - farCap: his top-speed cap rises by up to farCap m/s over the same far range.
+   * `distanceScale` multiplies all three (0 = no distance-dependent speed at all).
+   * Round 6 experiment, a telegraphed sprint on a fixed clock (off while sprintEvery is 0): every
+   * `sprintEvery` s of chase he rears and roars for `sprintTell` s (running at `tellPace` of his pace),
+   * then sprints `sprintBoost` m/s faster for `sprintTime` s. It depends on the chase clock only, never
+   * on the gap or on how the skier is doing.
+   */
+  pursuit: {
+    nearSpan: 120,
+    farBoost: 7,
+    farFrom: 105,
+    farTo: 170,
+    farCap: 6,
+    distanceScale: 1,
+    sprintEvery: 0,
+    sprintTell: 1.5,
+    sprintTime: 4,
+    sprintBoost: 6,
+    tellPace: 0.85,
+    /** his top speed on gentle ground (below 12°): base + perDeg × slope (rounds 1–5: 13 + 0.5°) */
+    gentleBase: 13,
+    gentlePerDeg: 0.5,
+    /**
+     * (Round 6, W-101/W-102) and, on that gentle ground, no faster than a tucked skier settles at there
+     * (tuckedTerminalSpeed, never below runFloor) + gentleMargin: the rule's own intent ("not much faster
+     * than a gliding skier"), which 13 + 0.5° broke on long basins (17.5 m/s at 9°, a tucked skier 15.4)
+     * and on the finish run-outs (15.5 m/s at 5°, a skier ~8–9).
+     */
+    gentleTerminal: true as boolean,
+    gentleMargin: 0,
+    /**
+     * (Round 7, W-101 / review B6-3: flawless Hard descents were lost on 8–14° stretches, where a straight
+     * tuck's terminal speed is far above what a skier following the course's line can hold) the cap uses
+     * the slope *along the line*: the grade times the cosine of the line's angle to the fall line over
+     * the next `routeLook` m, and applies up to `capBelow`°. A property of the course, the same for every
+     * player; it only ever lowers his speed. `routeLook` 0 = rounds 6's straight-line cap below 12°.
+     */
+    routeLook: 0,
+    capBelow: 16,
+    /**
+     * Round 6 experiment, terrain-paced pursuit (mode 'terrain'): his own pace on the ground under him is
+     * `terrainPace` × speedMul × min(paceBase + paceSlope × grade°, the speed a tucked skier settles at on
+     * that grade (never below `runFloor`)). The line is fitted to measured skier speeds by grade
+     * (balance/r6/data/speed_slope.json); the cap means that on gentle ground he is never faster than a
+     * tucked skier can be. No distance term: the same for every player, wherever the skier is.
+     */
+    mode: 'legacy' as 'legacy' | 'terrain',
+    terrainPace: 1,
+    paceBase: 12,
+    paceSlope: 0.5,
+    runFloor: 9,
+  },
   lungeRange: 13,
   lungeBoost: 7,
   lungeTime: 0.75,
@@ -45,7 +103,45 @@ export const YETI = {
   syncAccel: 1.1,
   syncSlow: 11,
   slowDelay: 1.6,
+  /**
+   * (round 9, W-110 option c) a floor on the lead a chase starts with: when he lands from the leap less
+   * than this many metres (along the course) behind the skier, he roars on the spot until the skier has
+   * it, at the skier's own speed (at most `minStartHold` s). 0 = off.
+   */
+  minStartGap: 0,
+  minStartHold: 2.5,
+  /**
+   * (round 9, W-110 option d) a throw costs him a stride: from the wind-up, for `throwHold` s, he runs
+   * `throwSlow` slower (scooping and hurling the ball). 0 = off (throws were free for him). Round 9
+   * adopted 0.2 with SNOWBALL.minWarn 1.75 (W-110: balance/r9/W110.md).
+   */
+  throwSlow: 0.2,
+  throwHold: 0.9,
 };
+
+/**
+ * (round 7) the grade (°) along the course's line at z: the line swings across the fall line, so a skier
+ * following it descends at grade × cos(the line's angle), averaged over the next `look` m
+ */
+export function routeSlope(m: Mountain, z: number, slopeDeg: number, look: number): number {
+  const n = 4;
+  let c = 0;
+  for (let i = 0; i < n; i++) {
+    const z0 = z + (look * i) / n;
+    const z1 = z + (look * (i + 1)) / n;
+    const dx = m.routeX(z1) - m.routeX(z0);
+    c += (z1 - z0) / Math.hypot(dx, z1 - z0);
+  }
+  const t = Math.tan((slopeDeg * Math.PI) / 180) * (c / n);
+  return (Math.atan(t) * 180) / Math.PI;
+}
+
+/** the speed (m/s) a tucked skier settles at on a straight run down `slopeDeg` of packed snow */
+export function tuckedTerminalSpeed(slopeDeg: number): number {
+  const a = (slopeDeg * Math.PI) / 180;
+  const net = 9.81 * (Math.sin(a) - TUNING.mu.snow * Math.cos(a));
+  return net > 0 ? Math.sqrt(net / TUNING.dragTuck) : 0;
+}
 
 export type YetiPhase = 'dormant' | 'scripted' | 'chase' | 'caught' | 'stopped';
 
@@ -81,12 +177,21 @@ export class YetiAI {
   distance = Infinity;
   /** debug: last computed desired speed */
   desired = 0;
+  /** (round 9) what is left of a throw's slowdown (YETI.throwSlow), s */
+  private throwT = 0;
+
+  /** (round 9, W-110 option d) he winds up a throw: the game and the simulation both call this */
+  beginThrow() {
+    if (YETI.throwSlow > 0) this.throwT = YETI.throwHold;
+  }
   /** per-encounter pursuit scaling (1 = classic; Endless escalates) */
   speedMul = 1;
   /** the skier's speed when the chase began (YETI.syncMargin); NaN until the first update */
   startSkierSpeed = NaN;
   /** the start cap's clock (s) */
   syncClock = 0;
+  /** the telegraphed sprint (YETI.pursuit.sprintEvery): 'tell' while he rears and roars, 'sprint' while it runs */
+  sprintPhase: 'none' | 'tell' | 'sprint' = 'none';
 
 
   constructor(
@@ -125,6 +230,11 @@ export class YetiAI {
     this.syncClock = 0;
     this.delay = YETI.startDelay;
     this.extraDelay = 0;
+    // (round 4, W-092 / review B3-9) every chase starts with the lunge ready and none under way: round 3
+    // carried the last chase's cooldown (and a lunge in progress) into the next one
+    this.lungeTimer = 0;
+    this.lungeCooldown = 0;
+    this.throwT = 0;
     if (leapVelocity) {
       this.airborne = true;
       this.vel.copy(leapVelocity);
@@ -170,6 +280,14 @@ export class YetiAI {
         this.airborne = false;
         this.speed = Math.hypot(this.vel.x, this.vel.z) * 0.6;
         this.setMode('run');
+        // (round 9, W-110 option c) the start-gap floor, applied once, where he lands
+        if (YETI.minStartGap > 0 && this.chaseTime < 6) {
+          const gap = target.pos.z - this.pos.z;
+          if (gap < YETI.minStartGap) {
+            const vs = Math.max(8, Math.hypot(target.vel.x, target.vel.z));
+            this.delay = Math.max(this.delay, Math.min(YETI.minStartHold, (YETI.minStartGap - gap) / vs));
+          }
+        }
       }
       this.distance = this.pos.distanceTo(target.pos);
       return;
@@ -234,16 +352,36 @@ export class YetiAI {
     const gap = target.pos.z - this.pos.z;
     // pressure: digs in when behind, harder when far behind (keeps it within earshot/sight),
     // still capped so a clean, fast skier keeps their lead
-    const pressure = smoothstep(YETI.catchUpGap, YETI.catchUpGap + 120, gap) * YETI.catchUpBoost + smoothstep(105, 170, gap) * 7;
+    const P = YETI.pursuit;
+    const far = smoothstep(P.farFrom, P.farTo, gap);
+    const pressure = (smoothstep(YETI.catchUpGap, YETI.catchUpGap + P.nearSpan, gap) * YETI.catchUpBoost + far * P.farBoost) * P.distanceScale;
     // ramp in over the first seconds of the chase
     const warm = smoothstep(0, 4, this.chaseTime);
     const ramp = terrain * (0.55 + 0.45 * warm);
     // a slow start: his own pace comes up with the skier's, not at once (YETI.syncMargin). Only his
     // own pace: the catch-up pressure when far behind is untouched.
-    const own = Math.min(YETI.baseSpeed * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
-    let desired = own + pressure * ramp;
+    const terrainMode = P.mode === 'terrain';
+    const line = this.mountain.biome.terrain.pursuitLine ?? { base: P.paceBase, slope: P.paceSlope };
+    const pace = terrainMode ? P.terrainPace * Math.min(line.base + line.slope * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope))) : YETI.baseSpeed;
+    const own = Math.min(pace * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
+    let desired = own + (terrainMode ? 0 : pressure * ramp);
     // on gentle ground a running beast is not much faster than a gliding skier
-    if (slope < 12) desired = Math.min(desired, 13 + 0.5 * slope);
+    if (!terrainMode && P.routeLook > 0 && slope < P.capBelow) {
+      desired = Math.min(desired, Math.max(P.runFloor, tuckedTerminalSpeed(routeSlope(this.mountain, this.pos.z, slope, P.routeLook))) + P.gentleMargin);
+    }
+    if (!terrainMode && slope < 12) {
+      desired = Math.min(desired, P.gentleBase + P.gentlePerDeg * slope);
+      if (P.gentleTerminal) desired = Math.min(desired, Math.max(P.runFloor, tuckedTerminalSpeed(slope)) + P.gentleMargin);
+    }
+    // the telegraphed sprint: on the chase clock only (after the start delay), never on the gap
+    this.sprintPhase = 'none';
+    if (P.sprintEvery > 0 && this.delay <= 0) {
+      const t = this.chaseTime % P.sprintEvery;
+      if (t >= P.sprintEvery - P.sprintTime) this.sprintPhase = 'sprint';
+      else if (t >= P.sprintEvery - P.sprintTime - P.sprintTell) this.sprintPhase = 'tell';
+      if (this.sprintPhase === 'tell') desired *= P.tellPace;
+      else if (this.sprintPhase === 'sprint') desired += P.sprintBoost * terrain;
+    }
 
     // lunge
     this.lungeCooldown = Math.max(0, this.lungeCooldown - dt);
@@ -253,7 +391,12 @@ export class YetiAI {
       this.lungeCooldown = YETI.lungeCooldown;
     }
     if (this.lungeTimer > 0) desired += YETI.lungeBoost;
-    desired = Math.min(desired, YETI.maxSpeed * this.speedMul + smoothstep(105, 170, gap) * 6 + (this.lungeTimer > 0 ? YETI.lungeBoost : 0));
+    desired = Math.min(desired, YETI.maxSpeed * this.speedMul + (terrainMode ? 0 : far * P.farCap * P.distanceScale) + (this.lungeTimer > 0 ? YETI.lungeBoost : 0));
+    // (round 9, W-110 option d) a throw in hand slows him
+    if (this.throwT > 0) {
+      this.throwT -= dt;
+      desired *= 1 - YETI.throwSlow;
+    }
     if (this.delay > 0) desired = 0;
     this.desired = desired;
 
