@@ -66,7 +66,9 @@ export class Cave {
   /** deepStart → mouth → ledge, every point on the floor */
   readonly exitPath: THREE.Vector3[] = [];
   /** build statistics (dev) */
-  readonly stats = { ms: 0, maxStepMs: 0, steps: 0, triangles: 0, drawCalls: 0, fieldEvals: 0, phases: {} as Record<string, number> };
+  readonly stats = { ms: 0, maxStepMs: 0, steps: 0, triangles: 0, drawCalls: 0, fieldEvals: 0, phases: {} as Record<string, number>, /** (round 8) the phase completed before the longest step */ maxStepAfter: '' };
+  /** (round 8, diagnostics) the last build phase completed */
+  lastPhase = 'start';
 
   private readonly m: Mountain;
   private readonly a: CaveAnchor;
@@ -118,6 +120,7 @@ export class Cave {
       const r = g.next();
       const dt = performance.now() - t;
       cave.stats.ms += dt;
+      if (dt > cave.stats.maxStepMs) cave.stats.maxStepAfter = cave.lastPhase;
       cave.stats.maxStepMs = Math.max(cave.stats.maxStepMs, dt);
       cave.stats.steps++;
       if (r.done) return cave;
@@ -133,6 +136,7 @@ export class Cave {
       const t = performance.now();
       this.stats.phases[k] = Math.round((t - tp) * 10) / 10;
       tp = t;
+      this.lastPhase = k;
     };
     const m = this.m, anchor = this.a, side = this.side, mx = this.mx;
     const q = QUALITY[this.quality];
@@ -194,13 +198,18 @@ export class Cave {
       }
       buried[i] = P[i * 3 + 1]! < groundMin(P[i * 3]!, P[i * 3 + 2]!) - 0.3 ? 1 : 0;
     }
+    // (round 8, W-105 frame stalls: this cull and the compaction ran unsliced, ~20–40 ms) in slices too
     for (let t = 0; t < I.length; t += 3) {
+      if ((t & 8191) === 0 && tk.over()) {
+        yield;
+        tk.reset();
+      }
       if (buried[I[t]!]! && buried[I[t + 1]!]! && buried[I[t + 2]!]!) continue;
       keep.push(I[t]!, I[t + 1]!, I[t + 2]!);
     }
     yield;
     tk.reset();
-    const rockGeo = compactGeometry(P, keep);
+    const rockGeo = yield* compactGeometrySteps(P, keep, tk);
     yield;
     tk.reset();
     rockGeo.computeVertexNormals();
@@ -225,7 +234,8 @@ export class Cave {
     phase('bake');
     yield;
     tk.reset();
-    const geo = mergeGeometries([rockGeo, floorGeo], false)!;
+    // (round 8, W-105: mergeGeometries was one ~40 ms slice) merged in slices
+    const geo = yield* mergeTwoSteps(rockGeo, floorGeo, tk);
     rockGeo.dispose();
     floorGeo.dispose();
     geo.computeBoundingSphere();
@@ -597,7 +607,66 @@ export class Cave {
   }
 }
 
-function compactGeometry(P: Float32Array, idx: number[]): THREE.BufferGeometry {
+/**
+ * (round 8) two indexed geometries with the same attributes merged in slices: attributes concatenated,
+ * the second's indices offset. The same result as BufferGeometryUtils.mergeGeometries([a, b], false).
+ */
+export function* mergeTwoSteps(a: THREE.BufferGeometry, b: THREE.BufferGeometry, tk: Tick): Generator<void, THREE.BufferGeometry, void> {
+  const g = new THREE.BufferGeometry();
+  const na = a.getAttribute('position').count;
+  for (const name of Object.keys(a.attributes)) {
+    const A = a.getAttribute(name) as THREE.BufferAttribute;
+    const B = b.getAttribute(name) as THREE.BufferAttribute | undefined;
+    if (!B) throw new Error(`mergeTwoSteps: attribute ${name} missing on the second geometry`);
+    const arr = new (A.array.constructor as Float32ArrayConstructor)(A.array.length + B.array.length);
+    arr.set(A.array as Float32Array, 0);
+    arr.set(B.array as Float32Array, A.array.length);
+    g.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize, A.normalized));
+    if (tk.over()) {
+      yield;
+      tk.reset();
+    }
+  }
+  const ia = a.getIndex()!.array;
+  const ib = b.getIndex()!.array;
+  const idx = new Uint32Array(ia.length + ib.length);
+  idx.set(ia, 0);
+  for (let i = 0; i < ib.length; i++) {
+    if ((i & 32767) === 0 && tk.over()) {
+      yield;
+      tk.reset();
+    }
+    idx[ia.length + i] = ib[i]! + na;
+  }
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+
+/** compactGeometry in slices (round 8): the same result, yielding when the tick's budget is spent */
+export function* compactGeometrySteps(P: Float32Array, idx: number[], tk: Tick): Generator<void, THREE.BufferGeometry, void> {
+  const map = new Int32Array(P.length / 3).fill(-1);
+  const pos: number[] = [];
+  const out = new Uint32Array(idx.length);
+  for (let i = 0; i < idx.length; i++) {
+    if ((i & 16383) === 0 && tk.over()) {
+      yield;
+      tk.reset();
+    }
+    const v = idx[i]!;
+    if (map[v]! < 0) {
+      map[v] = pos.length / 3;
+      pos.push(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!);
+    }
+    out[i] = map[v]!;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(out, 1));
+  return g;
+}
+
+/** (kept for the equivalence test of compactGeometrySteps) */
+export function compactGeometry(P: Float32Array, idx: number[]): THREE.BufferGeometry {
   const map = new Int32Array(P.length / 3).fill(-1);
   const pos: number[] = [];
   const out = new Uint32Array(idx.length);
