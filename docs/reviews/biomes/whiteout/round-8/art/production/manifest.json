@@ -1,0 +1,108 @@
+{
+ "build": {
+  "gitHead": "aa19524260379e2c8c40a62e4567b718ac6d6082",
+  "srcHash": "050750c3d2f06cb4",
+  "builtAt": "2026-11-30T02:52:17.345Z",
+  "sha": "aa19524",
+  "workingTreeSrcHash": "050750c3d2f06cb4",
+  "matchesWorkingTree": true
+ },
+ "layout": "production",
+ "viewport": "960x540",
+ "renderer": "SwiftShader (software)",
+ "quality": "high",
+ "date": "2026-11-30T02:52:22.863Z",
+ "frames": [
+  {
+   "name": "gameplay_0_clear",
+   "z": 1751,
+   "x": -9.7,
+   "rimFromSkier": 43,
+   "front": {
+    "s": 0,
+    "dir": -1,
+    "phase": "clear",
+    "left": 37.98729795999594,
+    "k": 1
+   },
+   "camera": "gameplay",
+   "weather": "clear"
+  },
+  {
+   "name": "gameplay_1_clear",
+   "z": 2666,
+   "x": 69.5,
+   "rimFromSkier": 57,
+   "front": {
+    "s": 0,
+    "dir": -1,
+    "phase": "clear",
+    "left": 37.98729795999594,
+    "k": 1
+   },
+   "camera": "gameplay",
+   "weather": "clear"
+  },
+  {
+   "name": "gameplay_2_clear",
+   "z": 781,
+   "x": -17.5,
+   "rimFromSkier": 62.4,
+   "front": {
+    "s": 0,
+    "dir": -1,
+    "phase": "clear",
+    "left": 37.98729795999594,
+    "k": 1
+   },
+   "camera": "gameplay",
+   "weather": "clear"
+  },
+  {
+   "name": "gameplay_0_storm",
+   "z": 1744,
+   "x": -6.4,
+   "rimFromSkier": 39,
+   "front": {
+    "s": 0.8563367713333357,
+    "dir": 1,
+    "phase": "storm",
+    "left": 47.105984718911515,
+    "k": 0
+   },
+   "camera": "gameplay",
+   "weather": "storm"
+  },
+  {
+   "name": "closest_approach_clear",
+   "z": 1726,
+   "x": 24.7,
+   "rimFromSkier": 6.2,
+   "front": {
+    "s": 0.00340545611657439,
+    "dir": 1,
+    "phase": "ease",
+    "left": 0.27265138557663704,
+    "k": 0
+   },
+   "camera": "gameplay",
+   "weather": "clear",
+   "note": "skier 6 m inside the rim"
+  },
+  {
+   "name": "terrain_view_clear",
+   "z": 1727,
+   "x": 24.8,
+   "rimFromSkier": 6.2,
+   "front": {
+    "s": 0.0019547522748182278,
+    "dir": 1,
+    "phase": "ease",
+    "left": 0.20598471890991732,
+    "k": 0
+   },
+   "camera": "free: 220 m out over the drop, 120 m below the rim, looking back at the face and the skier"
+  }
+ ],
+ "errors": []
+}
