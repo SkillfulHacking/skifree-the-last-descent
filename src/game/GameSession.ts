@@ -12,7 +12,9 @@ export const VIEWPOINT_POINTS = 500;
 /** soft (location) caption priorities: a higher one replaces a lower one still on screen */
 export const CAPTION_PRIORITY = { ambient: 0, report: 1, warning: 2 } as const;
 /** (round 7) a sprint is announced in words and by rumble at most once per `quiet` s (roar, gait, HUD always) */
-export const PURSUIT_CUE = { quiet: 25 } as const;
+// (round 8, review B7 minor: 25 s was shorter than a full sprint cycle, ~26 s, so a skier far ahead was told
+// in words and by rumble on every sprint) once a minute at most; the roar, gait, breathing and HUD always
+export const PURSUIT_CUE = { quiet: 60 } as const;
 /**
  * (round 7, owner priority 2) the ridge edge warning, through several channels so a storm never leaves the
  * player with captions alone: HUD chevrons on the drop side, an updraft sound from the rim, a rumble tick

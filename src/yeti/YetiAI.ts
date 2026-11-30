@@ -114,6 +114,21 @@ export const YETI = {
     windedPace: 0.94,
     /** (v2) after a winded spell, at least this long tracking before he can hunt again (fewer state changes) */
     rest: 8,
+    /**
+     * (round 8, review B7-9: his own pace in this mode was a flat 16.5 m/s, slower above 17°, with no snow
+     * effect) his ordinary running pace follows the ground under him: `base` + `perDeg` × the grade, never
+     * above the speed a tucked skier settles at on that grade (`runFloor` at least: on gentle ground a
+     * running beast is not much faster than a gliding skier), × the snow (`snow`: deep powder slows him,
+     * packed snow helps), then the existing steep, off-piste and tree factors. Calibrated so his mean
+     * pace over the shipped courses matches the legacy base pace (balance/r8/PURSUIT_R8.md). No term
+     * depends on the gap or on how the skier is doing.
+     */
+    ground: { base: 10.7, perDeg: 0.35, snow: { snow: 1, packed: 1.04, powder: 0.88, ice: 0.97 } as Record<string, number> },
+    /**
+     * (round 8, review B7-10: Hard sprints peaked at 30 m/s against legacy's 27.1 — a sprint's effort and
+     * a lunge stacked) a lunge and a sprint do not add up: his extra speed is the larger of the two
+     */
+    noStack: true as boolean,
   },
   lungeRange: 13,
   lungeBoost: 7,
@@ -256,6 +271,7 @@ export class YetiAI {
     this.lungeCooldown = 0;
     this.pursuitState = 'tracking';
     this.effort = 0;
+    this.huntExtra = 0;
     this.stateTime = 0;
     this.restLeft = 0;
     this.stateChanged = null;
@@ -378,9 +394,14 @@ export class YetiAI {
     // own pace: the catch-up pressure when far behind is untouched.
     const terrainMode = P.mode === 'terrain';
     const line = this.mountain.biome.terrain.pursuitLine ?? { base: P.paceBase, slope: P.paceSlope };
-    const pace = terrainMode ? P.terrainPace * Math.min(line.base + line.slope * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope))) : YETI.baseSpeed;
-    const own = Math.min(pace * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
     const statesMode = P.mode === 'states';
+    const G = YETI.states.ground;
+    const pace = terrainMode
+      ? P.terrainPace * Math.min(line.base + line.slope * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope)))
+      : statesMode
+        ? Math.min(G.base + G.perDeg * slope, Math.max(P.runFloor, tuckedTerminalSpeed(slope))) * (G.snow[this.mountain.surfaceAt(this.pos.x, this.pos.z)] ?? 1)
+        : YETI.baseSpeed;
+    const own = Math.min(pace * this.speedMul * ramp, (this.startSkierSpeed + YETI.syncMargin + YETI.syncAccel * this.syncClock) * this.speedMul);
     let desired = own + (terrainMode || statesMode ? 0 : pressure * ramp);
     if (statesMode && this.delay <= 0) desired = this.stepStates(dt, gap, desired, terrain * (0.55 + 0.45 * warm));
     // on gentle ground a running beast is not much faster than a gliding skier
@@ -409,8 +430,10 @@ export class YetiAI {
       this.lungeTimer = YETI.lungeTime;
       this.lungeCooldown = YETI.lungeCooldown;
     }
-    if (this.lungeTimer > 0) desired += YETI.lungeBoost;
-    desired = Math.min(desired, YETI.maxSpeed * this.speedMul + (terrainMode || statesMode ? 0 : far * P.farCap * P.distanceScale) + (statesMode ? this.effort * YETI.states.huntBoost : 0) + (this.lungeTimer > 0 ? YETI.lungeBoost : 0));
+    // (round 8, B7-10) in states mode a lunge tops up his extra speed to the lunge's, it does not add to a sprint's
+    const lungeAdd = this.lungeTimer > 0 ? (statesMode && YETI.states.noStack ? Math.max(0, YETI.lungeBoost - this.huntExtra) : YETI.lungeBoost) : 0;
+    desired += lungeAdd;
+    desired = Math.min(desired, YETI.maxSpeed * this.speedMul + (terrainMode || statesMode ? 0 : far * P.farCap * P.distanceScale) + (statesMode ? this.huntExtra : 0) + lungeAdd);
     if (statesMode && this.lungeTimer > 0 && this.pursuitState !== 'lunging') this.setPursuitState('lunging');
     else if (statesMode && this.lungeTimer <= 0 && this.pursuitState === 'lunging') this.setPursuitState(dist < YETI.states.closeExit ? 'closing' : 'tracking');
     if (this.delay > 0) desired = 0;
@@ -437,6 +460,9 @@ export class YetiAI {
     const st = this.pursuitState;
     return (st === 'tracking' || st === 'closing') && this.effort > 0.15 ? 'hunting' : st;
   }
+
+  /** (round 8) this frame's extra speed from the sprint's effort (m/s) */
+  huntExtra = 0;
 
   private setPursuitState(st: PursuitState) {
     if (st === this.pursuitState) return;
@@ -481,7 +507,8 @@ export class YetiAI {
     const target = this.pursuitState === 'hunting' ? 1 : 0;
     this.effort = target > this.effort ? Math.min(target, this.effort + S.effortUp * dt) : Math.max(target, this.effort - S.effortDown * dt);
     const pace = this.pursuitState === 'tell' ? S.tellPace : this.pursuitState === 'winded' ? S.windedPace : 1;
-    return own * pace + this.effort * S.huntBoost * terr;
+    this.huntExtra = this.effort * S.huntBoost * terr;
+    return own * pace + this.huntExtra;
   }
 
   /** Capture condition: actual 3D proximity; a skier high in the air can escape a grab. */

@@ -46,7 +46,29 @@ describe('visible pursuit states', () => {
     const r = run(() => (S.huntExit + S.huntEnter) / 2, 12);
     const tail = r.slice(-60);
     expect(tail.every((p) => p.st === 'tracking' && p.e === 0)).toBe(true);
-    expect(tail.at(-1)!.v).toBeCloseTo(YETI.baseSpeed, 0);
+    // (round 8, B7-9) his ground pace on this 15° stretch, not a flat base speed
+    const G = S.ground;
+    const want = Math.min(G.base + G.perDeg * 15, Math.max(YETI.pursuit.runFloor, tuckedTerminalSpeed(15)));
+    expect(tail.at(-1)!.v).toBeGreaterThan(want * 0.8);
+    expect(tail.at(-1)!.v).toBeLessThan(want * 1.05);
+    // and it does not depend on the gap while tracking
+    const r2 = run(() => S.huntExit + 5, 12);
+    expect(r2.at(-1)!.v).toBeCloseTo(tail.at(-1)!.v, 1);
+  });
+
+  it('(round 8, B7-9) his own pace follows the ground: faster on steeper ground, slower in deep powder', () => {
+    const at = (deg: number) => run(() => (S.huntExit + S.huntEnter) / 2, 10, zAtSlope(m, deg)).at(-1)!.v;
+    expect(at(18)).toBeGreaterThan(at(12) + 0.5);
+    expect(S.ground.snow.powder!).toBeLessThan(1);
+    expect(S.ground.snow.packed!).toBeGreaterThan(1);
+  });
+
+  it('(round 8, B7-10) a lunge does not stack on a sprint: extra speed is the larger of the two', () => {
+    // a sprint from a large lead, then the skier is suddenly within lunge range
+    const r = run((t) => (t < S.tell + 4 ? S.huntEnter + 60 : YETI.lungeRange - 3), S.tell + 6);
+    // his own pace here (tracking), plus the larger extra, never both
+    const own = run(() => (S.huntExit + S.huntEnter) / 2, 10).at(-1)!.v;
+    for (const p of r) expect(p.desired).toBeLessThanOrEqual(own + Math.max(S.huntBoost, YETI.lungeBoost) + 0.05);
   });
 
   it('a large lead: roar (tell) first, then a sprint, bounded by stamina, then winded', () => {
@@ -61,7 +83,8 @@ describe('visible pursuit states', () => {
       longest = Math.max(longest, run_);
     }
     expect(longest).toBeLessThanOrEqual(S.huntMax + DT);
-    expect(Math.max(...r.map((p) => p.v))).toBeLessThanOrEqual(YETI.baseSpeed + S.huntBoost + 0.05);
+    const own = run(() => (S.huntExit + S.huntEnter) / 2, 10).at(-1)!.v;
+    expect(Math.max(...r.map((p) => p.v))).toBeLessThanOrEqual(own + S.huntBoost + 0.05);
   });
 
   it('(review B7-7) a sprint cut short by the gap still earns the rest: no chained sprints', () => {
