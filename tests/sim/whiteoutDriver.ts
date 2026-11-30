@@ -62,6 +62,19 @@ export const EXPERT_TUCK = { on: false, band: 0.25, lead: 0.45 };
 /** (round 6, W-101) the keyboard (all-or-nothing) tuck's heading tolerance, rad: 0.16 by default (a cautious
  *  player who drops the tuck for any turn); higher holds the full tuck through more of the turning */
 export const BINARY_TUCK = { tol: 0.16 };
+/**
+ * (round 8, owner item 1: the keyboard full-tuck question) real keyboard-style input and a shared hazard
+ * read for every technique:
+ *  - KEYS.on: steering is a key, not a stick. At each decision the player presses left or right (nothing
+ *    inside a dead band of `deadband` rad of heading error) for a tap whose length grows with the error
+ *    (`gain` s per rad, at most the time to the next decision), then lets go; the key's value ramps as
+ *    the game's own keyboard steering does (src/input/Input.ts: 9/s attack, 12/s release, 22/s reverse);
+ *  - BLIZ_READ.lead: when a number, EVERY technique rises out of the tuck for a gust that can knock with
+ *    the same anticipation (this many seconds ahead) — round 4–7 gave it only to the progressive expert,
+ *    the keyboard drivers rose only once the cell was already blowing. null = that original rule.
+ */
+export const KEYS = { on: false, deadband: 0.07, gain: 0.35 };
+export const BLIZ_READ: { lead: number | null } = { lead: null };
 
 export function whiteoutDriver(m: Mountain, env: BiomeEnvironment, seed: number, p: WhiteoutPolicy, stats?: { alt: number; main: number; gapSteers: number; brakes: number; lee?: number; maxAimJump?: number }, react = 0.25, field?: ObstacleField) {
   const ids: number[] = [];
@@ -92,14 +105,35 @@ export function whiteoutDriver(m: Mountain, env: BiomeEnvironment, seed: number,
   };
   let held: SkierInput | null = null;
   let next = -1;
+  let lastErr = 0;
   /** the planned offset from the racing line (m) and when it was last moved */
   let plan = 0;
   let planT = -1;
+  // keyboard: the key pressed since `keyT` for `keyLen` s, and the ramped steering value
+  let keyDir = 0;
+  let keyT = 0;
+  let keyLen = 0;
+  let kb = 0;
+  let lastT = 0;
+  const keyed = (i: SkierInput, t: number): SkierInput => {
+    const dt = Math.max(0, Math.min(0.1, t - lastT));
+    lastT = t;
+    const target = t - keyT < keyLen ? keyDir : 0;
+    const rate = target === 0 ? 12 : Math.sign(target) !== Math.sign(kb) ? 22 : 9;
+    kb += clamp(target - kb, -rate * dt, rate * dt);
+    if (target === 0 && Math.abs(kb) < 0.02) kb = 0;
+    return { ...i, steer: kb };
+  };
   return (s: SkierState, t: number): SkierInput => {
-    if (held && t < next && !s.crashed) return held;
+    if (held && t < next && !s.crashed) return KEYS.on ? keyed(held, t) : held;
     next = t + react;
     held = decide(s, t);
-    return held;
+    if (KEYS.on) {
+      keyDir = held.steer;
+      keyT = t;
+      keyLen = Math.min(Math.max(react, 1 / 60), lastErr * KEYS.gain);
+    }
+    return KEYS.on ? keyed(held, t) : held;
   };
   function decide(s: SkierState, t: number): SkierInput {
     const speed = s.speed;
@@ -208,8 +242,8 @@ export function whiteoutDriver(m: Mountain, env: BiomeEnvironment, seed: number,
         // (round 4 expert) rise only for the gust that can knock: inside the knock radius, at knock
         // strength and above the knock speed, looking EXPERT_TUCK.lead s ahead (the tuck takes ~0.3 s to
         // come out); otherwise stay tucked. Round 3's reader stood up for the whole cell.
-        if (EXPERT_TUCK.on) {
-          const L = EXPERT_TUCK.lead;
+        if (EXPERT_TUCK.on || BLIZ_READ.lead !== null) {
+          const L = BLIZ_READ.lead ?? EXPERT_TUCK.lead;
           const ph2 = hazardPhase(getHazardKind(h.kind), h, t + L);
           const w2 = Math.max(w, blizzardStrength(ph2.phase, ph2.u));
           const d2 = Math.hypot(h.x - (s.pos.x + s.vel.x * L), h.z - (s.pos.z + s.vel.z * L));
@@ -230,7 +264,9 @@ export function whiteoutDriver(m: Mountain, env: BiomeEnvironment, seed: number,
     tx = clearOf(s.pos.x, s.pos.z, tx, tz);
     const desired = Math.atan2(tx - s.pos.x, tz - s.pos.z);
     const err = wrapAngle(desired - s.heading);
-    const steer = clamp(-err * (react > 0 ? 2.2 : 3.2), -1, 1);
+    const steer0 = clamp(-err * (react > 0 ? 2.2 : 3.2), -1, 1);
+    lastErr = Math.abs(err);
+    const steer = KEYS.on ? (Math.abs(err) < KEYS.deadband ? 0 : -Math.sign(err)) : steer0;
     // (every policy) a skier who has bogged down poles out, as the game's hint teaches
     const pole = s.grounded && !s.crashed && speed < 4;
     // (round 4) the expert: holds a partial tuck through moderate turns (the tuck halves turn rate, so it

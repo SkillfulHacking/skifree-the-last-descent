@@ -24,7 +24,7 @@ import '../../src/world/biomes';
 import { getBiome, type BiomeId } from '../../src/world/biome';
 import { measure, POLICIES, type RunSpec } from './balance';
 import { applyTune } from './tune';
-import { BINARY_TUCK, EXPERT_TUCK } from './whiteoutDriver';
+import { BINARY_TUCK, BLIZ_READ, EXPERT_TUCK, KEYS } from './whiteoutDriver';
 import { outPath } from './outPath';
 import { expectResumedRows } from './checkRows';
 
@@ -44,6 +44,9 @@ it('ladder', async () => {
   if (E.TUNE) applyTune(JSON.parse(E.TUNE));
   if (E.XTUCK) Object.assign(EXPERT_TUCK, { on: true, band: Number(E.XTUCK) });
   if (E.TTOL) BINARY_TUCK.tol = Number(E.TTOL);
+  // (round 8) keyboard-style steering (KEYS=1, gain KGAIN s/rad) and a gust read shared by every technique (BLIZ_LEAD s)
+  if (E.KEYS === '1') Object.assign(KEYS, { on: true, gain: Number(E.KGAIN ?? 0.83) });
+  if (E.BLIZ_LEAD) BLIZ_READ.lead = Number(E.BLIZ_LEAD);
   // (round 7) DODGE=human → HUMAN_DODGE; DODGE=reaction,miss,strength[,seed] → a custom reader
   if (E.DODGE) {
     const { HUMAN_DODGE } = await import('../../src/game/simulate');
