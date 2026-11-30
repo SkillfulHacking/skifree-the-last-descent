@@ -302,6 +302,36 @@ export interface BiomeTerrain {
      * shows as a rock face falling into the valley. Absent = a constant rim (bit-identical).
      */
     bays?: { every: number; depth: number; len: number };
+    /**
+     * Optional (round 8, owner item 2): the drop-side bank, after its eased start at the piste edge, falls
+     * `drop` m to the rim as a convex crest — gently at first, steepest at the cornice (∝ (e/rim)^`shape`)
+     * — so the rim sits well below the gameplay camera's eye and the ground beyond it comes into view.
+     * Supersedes `rollDown` where both are given. Absent = the production bank (bit-identical).
+     */
+    roll?: { drop: number; shape: number };
+    /**
+     * Optional (round 8): the piste's cross-section is crowned on the drop side (on both sides with `both`):
+     * `drop` m lower at the piste edge than the production trough profile, falling away from the centre,
+     * so the corridor reads as a ridge top and the camera sees past the edge. Absent = bit-identical.
+     */
+    crown?: { drop: number; both?: boolean };
+    /**
+     * Optional (round 8): the rim's plan is a sawtooth. Over `len` m it recedes `recede` m from the piste
+     * (the cliff below turns its face up the course, toward the camera), then returns over the rest of
+     * each `every` m. Never closer than `rim`. Absent = a constant rim (bit-identical).
+     */
+    teeth?: { every: number; recede: number; len: number };
+    /**
+     * Optional (round 8): a glacial valley beyond the face — after the flank the floor runs flat, then an
+     * opposite wall rises `height` m starting `at` m beyond the rim, over `width` m. Absent = the floor
+     * runs out to the far ranges (bit-identical).
+     */
+    opposite?: { at: number; height: number; width: number };
+    /**
+     * Optional (round 8): rock buttresses stand out of the face into the void every `every` m, `len` m long
+     * and `width` m wide, their crests falling from the rim's height; couloirs between them. Absent = none.
+     */
+    spurs?: { every: number; len: number; width: number };
   };
   /** valley wall height (m) */
   wallHeight: number;

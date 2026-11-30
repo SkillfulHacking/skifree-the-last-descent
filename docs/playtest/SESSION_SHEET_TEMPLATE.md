@@ -71,3 +71,13 @@ Keep interpretations in a separate "Notes" line.
 - **Confusing:**
 - **Change one thing:**
 - **Describe this place:**
+
+## Pilot only (`PILOT.md`)
+- **First mention of danger beside the course** (run, rough time, the participant's words; whether the HUD edge chevrons were showing):
+- **Run 3 (free run):** where they went; did they turn back before the edge warning appeared?
+
+| PQ | Answer (participant's words) | Observation | Notes (interpretation) |
+|---|---|---|---|
+| PQ1 | | | |
+| PQ2 | | | |
+| PQ3 | | | |

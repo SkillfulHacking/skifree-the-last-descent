@@ -247,46 +247,38 @@ export class Hud {
     this.runFit = null;
   }
 
-  fitRun(headY: number) {
+  fitRun(headY: number, feetY = headY + innerHeight * 0.12, skierX0 = innerWidth * 0.46, skierX1 = innerWidth * 0.54) {
     const el = this.center;
     if (!el.classList.contains('run')) {
       this.runFit = null;
       return;
     }
-    const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
-    // (round 6, W-103) the inset's box from the same layout App gives it (borders 2 px): on the hand-off's
-    // first frame the DOM element still has its pre-chase box. The space is kept whether or not the
-    // glance is on, so RUN. sits in one place for every player
-    const r = rearInsetRect(innerWidth, scale);
-    const ib = r.top + r.h + 4;
-    const top = Math.max(ib + 8, innerHeight * 0.12);
-    const room = headY - 14 - top;
+    // (round 8, review E7-2: at UI 150 % RUN. was squeezed between the larger inset and the helmet, ~54 px
+    // against ~82 px at 100 %, and could shrink to 44 px) the place and size are decided ONCE per showing
+    // by runLayout and never change: between the inset and the helmet when it fits at full size, otherwise
+    // beside the skier, level with him, where the inset is not
     if (!this.runFit) {
+      const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
       el.style.removeProperty('font-size');
       el.style.removeProperty('right');
-      el.style.top = `${top / scale}px`;
-      const natural = el.getBoundingClientRect().height; // line-height 1: the glyph box, zoomed
-      const fs = Number.parseFloat(getComputedStyle(el).fontSize) || 96;
-      const fit = natural > room ? fs * (room / natural) : fs;
-      // (round 7, review E6-1: round 6 shrank RUN. for 0.9 s, then jumped 240 px sideways at full size)
-      // the place is chosen once, on the first frame, with a 30 % margin for the camera settling; after
-      // that the size only ever shrinks (never grows back, never jumps)
-      this.runFit = fit * scale >= 44 * 1.3 ? { mode: 'top', size: Math.min(fs, fit * 0.92) } : { mode: 'beside', size: fs };
-      this.runNatural = natural / fs;
+      el.style.removeProperty('left');
+      el.style.removeProperty('text-align');
+      const fs = Number.parseFloat(getComputedStyle(el).fontSize) || 96; // CSS px (unzoomed)
+      const box = el.getBoundingClientRect(); // zoomed: the glyph line box at fs
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const glyphs = range.getBoundingClientRect();
+      const L = runLayout({ W: innerWidth, H: innerHeight, scale, inset: rearInsetRect(innerWidth, scale), headY, feetY, skierX0, skierX1, lineH: box.height / fs, textW: (glyphs.width || box.width * 0.5) / fs, fs });
+      this.runFit = { mode: L.mode, size: L.size };
+      el.style.setProperty('font-size', `${L.size}px`, 'important');
+      el.style.top = `${L.top}px`;
+      if (L.mode === 'beside') {
+        el.style.left = 'auto';
+        el.style.right = `${L.right}px`;
+        el.style.textAlign = 'right';
+      }
     }
-    if (this.runFit.mode === 'beside') {
-      el.style.right = '50%';
-      el.style.top = `${Math.max(top, innerHeight * 0.3) / scale}px`;
-      return;
-    }
-    el.style.top = `${top / scale}px`;
-    const need = room / Math.max(1e-3, this.runNatural);
-    this.runFit.size = Math.max(44 / scale, Math.min(this.runFit.size, need));
-    // (the stylesheet's RUN. size is !important: the fitted size must be too)
-    el.style.setProperty('font-size', `${this.runFit.size}px`, 'important');
   }
-  private runNatural = 1;
-
 
   clearTitle() {
     this.centerTimer = 0;
@@ -536,4 +528,34 @@ export function captionTop(headY: number, feetY: number, h: number, viewH: numbe
   const screenTop = below + h <= floor ? below : headY - 14 - h;
   const clamped = Math.min(Math.max(8, screenTop), Math.max(8, viewH - 8 - h));
   return clamped / scale;
+}
+
+/**
+ * (round 8, review E7-2) where RUN. goes at the hand-off, decided once. All inputs are screen px except
+ * `fs` (the stylesheet's size, CSS px) and the per-font-px line height and text width (screen px per CSS
+ * px of font size). Returns CSS (unzoomed) px. 'top': centred between the rear-view inset and the helmet,
+ * at the stylesheet's size, when that fits with a margin; otherwise 'beside': right-aligned just left of
+ * the skier, level with him (below the inset's bottom), as large as the stylesheet allows and the space
+ * permits — never smaller than at 100 % UI on the same screen unless the screen cannot hold it.
+ */
+export function runLayout(o: { W: number; H: number; scale: number; inset: { top: number; h: number; x: number; w: number }; headY: number; feetY: number; skierX0: number; skierX1: number; lineH: number; textW: number; fs: number }): { mode: 'top' | 'beside'; size: number; top: number; right: number } {
+  const { W, H, scale } = o;
+  const insetBottom = o.inset.top + o.inset.h + 4;
+  const top0 = Math.max(insetBottom + 8, H * 0.12);
+  const room = o.headY - 14 - top0;
+  const full = o.fs * o.lineH; // screen px of the line box at the stylesheet's size
+  if (full * 1.3 <= room) return { mode: 'top', size: o.fs, top: (top0 + (room - full) / 2) / scale, right: 0 };
+  // beside: from the left margin to just left of the skier; vertically centred on him, below the inset
+  const gap = 20 * scale;
+  const avail = Math.max(0, o.skierX0 - gap - 16 * scale);
+  const byWidth = avail / Math.max(1e-3, o.textW);
+  const bandTop = Math.max(insetBottom + 8, H * 0.12);
+  const bandBottom = H - Math.max(56, H * 0.08) - 8;
+  const byHeight = (bandBottom - bandTop) / Math.max(1e-3, o.lineH);
+  const size = Math.max(1, Math.min(o.fs, byWidth, byHeight));
+  const h = size * o.lineH;
+  const mid = (o.headY + o.feetY) / 2;
+  const top = Math.min(Math.max(mid - h / 2, bandTop), bandBottom - h);
+  const rightEdge = o.skierX0 - gap; // screen px of the text's right edge
+  return { mode: 'beside', size, top: top / scale, right: (W - rightEdge) / scale };
 }

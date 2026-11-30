@@ -1440,10 +1440,16 @@ export class GameSession implements Stage {
     if (playingView) {
       const h = this.skier.getHeadTopWorldPosition(this.tmpHead).project(this.camera);
       const headY = ((1 - h.y) / 2) * innerHeight;
-      if (this.run.phase === 'chase' && this.sinceControl < 2) this.hud.fitRun(headY);
       // (round 7, E6-3) and the caption off him
       const f = this.skier.root.getWorldPosition(this.tmpFeet).project(this.camera);
-      this.hud.placeCaption(headY, ((1 - f.y) / 2) * innerHeight);
+      const feetY = ((1 - f.y) / 2) * innerHeight;
+      if (this.run.phase === 'chase' && this.sinceControl < 2) {
+        // (round 8, E7-2) RUN. is placed once, beside the skier when there is no room above him
+        const hx = ((h.x + 1) / 2) * innerWidth;
+        const fx = ((f.x + 1) / 2) * innerWidth;
+        this.hud.fitRun(headY, feetY, Math.min(hx, fx) - 40, Math.max(hx, fx) + 40);
+      }
+      this.hud.placeCaption(headY, feetY);
     } else this.hud.resetCaptionPlace();
     this.hud.update(dt, {
       speedKmh: s.speed * 3.6,
@@ -1612,6 +1618,25 @@ export class GameSession implements Stage {
       const r = this.world.resort;
       if (r && Math.abs(this.camera.position.z - r.finishZ) < 900) r.update(dt, this.time, this.resortState);
     }
+  }
+
+  /**
+   * (round 8, owner item 4: the pilot asks whether players understand holding the tuck through turns
+   * and whether they recognise the ridge edge before the HUD warning) gameplay-only fields for the
+   * consented playtest log: the stance, the steering input, metres from the ridge rim (null without a
+   * ridge), the edge warning's level and the storm's strength. No names, nothing typed.
+   */
+  playtestFields() {
+    const s = this.phys.s;
+    const m = this.world.mountain;
+    const beyond = m.beyondRidgeRim(s.pos.x, s.pos.z);
+    return {
+      tuck: +s.tuck.toFixed(2),
+      steer: +this.input.steer.toFixed(2),
+      rimDist: Number.isFinite(beyond) ? +(-beyond).toFixed(1) : null,
+      edge: +this.edgeLevel.toFixed(2),
+      storm: +(this.weatherAudio()?.storm ?? 0).toFixed(2),
+    };
   }
 
   debugState() {

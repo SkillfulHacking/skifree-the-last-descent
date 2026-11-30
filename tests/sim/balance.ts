@@ -125,6 +125,13 @@ export function withPoles(base: (s: SkierState, t: number) => SkierInput): (s: S
 
 /** round 6: an optional per-step sampler during chases (pursuit research); null in normal runs */
 /** (round 7, F6-5) the snowball reader the balance runs use: null = the perfect reader (rounds 4–6) */
+/**
+ * (round 8, tuck diagnosis) when `rows` is an array, measure() appends one row per environment sample:
+ * time, position, the route's x there, speed, the stance (tuck, the driver's steer and tuck input),
+ * side-slip, exposure, and whether a hazard knocked the skier. Analysis only.
+ */
+export const DIAG: { rows: null | { t: number; z: number; x: number; rx: number; v: number; tuck: number; steer: number; tuckIn: number; slip: number; ex: number; knock: boolean; heading: number }[] } = { rows: null };
+
 export const DODGE: { model: import('../../src/game/simulate').DodgeModel | null } = { model: null };
 export const CHASE_SAMPLER: { fn: null | ((m: Mountain, s: SkierState, yeti: YetiAI, ct: number) => void) } = { fn: null };
 
@@ -143,7 +150,17 @@ export function measure(spec: RunSpec): RunResult {
   const stats = { alt: 0, main: 0, gapSteers: 0, brakes: 0 };
   const base = spec.fjordRead && spec.biome === 'fjord' ? readerDriver(m, env, { rocks: true, squalls: true, alts: true }) : whiteoutDriver(m, env, ws, POLICIES[spec.policy]!, stats, spec.react ?? 0.25, field);
   const poled = spec.pole ? withPoles(base) : base;
-  const driver: typeof poled = spec.sloppy ? (st, t) => { const i = poled(st, t); return t % 12 < 1 ? { ...i, tuck: 0, brake: 0.5 } : i; } : poled;
+  const driver0: typeof poled = spec.sloppy ? (st, t) => { const i = poled(st, t); return t % 12 < 1 ? { ...i, tuck: 0, brake: 0.5 } : i; } : poled;
+  let lastIn = { steer: 0, tuck: 0 };
+  let lastHeading = 0;
+  const driver: typeof poled = DIAG.rows
+    ? (st, t) => {
+        const i = driver0(st, t);
+        lastIn = { steer: i.steer, tuck: i.tuck };
+        lastHeading = st.heading;
+        return i;
+      }
+    : driver0;
 
   // ---- environment instrumentation (reads the engine's own outputs) ----
   let lastT = -1;
@@ -168,6 +185,7 @@ export function measure(spec: RunSpec): RunResult {
     if (dt <= 0 || q.crashed) return;
     if (out.knock) knocks++;
     const slip = Math.hypot(out.groundSlipX, out.groundSlipZ);
+    DIAG.rows?.push({ t: +q.t.toFixed(3), z: +q.z.toFixed(2), x: +q.x.toFixed(2), rx: +m.routeX(q.z).toFixed(2), v: +q.speed.toFixed(2), tuck: +(q.tuck ?? 0).toFixed(2), steer: +lastIn.steer.toFixed(2), tuckIn: +lastIn.tuck.toFixed(2), slip: +slip.toFixed(2), ex: +(env.lastExposure ?? 0).toFixed(2), knock: !!out.knock, heading: +lastHeading.toFixed(3) });
     slipDisp += slip * dt;
     const ex = env.lastExposure ?? 0;
     expoAcc += ex * dt;

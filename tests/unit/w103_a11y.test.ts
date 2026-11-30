@@ -25,7 +25,7 @@ describe('RUN. below the rear-view inset (round 6, W-103)', () => {
     const r = rearInsetRect(1280, 1.5);
     expect(r.top + r.h).toBe(117 + 160);
     const src = ((await import('node:fs' as string)) as { readFileSync(p: string, e: string): string }).readFileSync('src/ui/Hud.ts', 'utf8');
-    expect(src).toMatch(/const r = rearInsetRect\(innerWidth, scale\)/);
+    expect(src).toMatch(/inset: rearInsetRect\(innerWidth, scale\)/);
     expect(src).not.toMatch(/querySelector\('\.rear-view'\)/);
   });
 });
@@ -34,15 +34,18 @@ describe('RUN. shrink wins over the stylesheet (round 6, W-103)', () => {
   it('the fitted font size is set !important, like the stylesheet rule it overrides', async () => {
     const fs = (await import('node:fs' as string)) as { readFileSync(p: string, e: string): string };
     expect(fs.readFileSync('src/ui/styles.css', 'utf8')).toMatch(/\.hud-center\.run \{[^}]*font-size:[^;]*!important/);
-    expect(fs.readFileSync('src/ui/Hud.ts', 'utf8')).toMatch(/setProperty\('font-size', `\$\{this\.runFit\.size\}px`, 'important'\)/);
+    expect(fs.readFileSync('src/ui/Hud.ts', 'utf8')).toMatch(/setProperty\('font-size', `\$\{L\.size\}px`, 'important'\)/);
   });
 });
 
 describe('RUN. and the caption (round 7, E6-1 / E6-3)', () => {
-  it('RUN. chooses its place once per showing and only ever shrinks; the caption is placed off the skier', async () => {
+  it('RUN. chooses its place and size once per showing (round 8: never changed after, see run_layout.test); the caption is placed off the skier', async () => {
     const fs = (await import('node:fs' as string)) as { readFileSync(p: string, e: string): string };
     const hud = fs.readFileSync('src/ui/Hud.ts', 'utf8');
-    expect(hud).toMatch(/this\.runFit\.size = Math\.max\(44 \/ scale, Math\.min\(this\.runFit\.size, need\)\)/);
+    const fit = hud.slice(hud.indexOf('  fitRun('), hud.indexOf('  clearTitle()'));
+    // every style write is inside the once-per-showing branch
+    expect(fit.indexOf('if (!this.runFit) {')).toBeGreaterThan(0);
+    expect(fit.slice(0, fit.indexOf('if (!this.runFit) {'))).not.toMatch(/el\.style\./);
     expect(hud).toMatch(/placeCaption\(headY: number, feetY: number\)/);
     const gs = fs.readFileSync('src/game/GameSession.ts', 'utf8');
     expect(gs).toMatch(/this\.hud\.resetRunFit\(\);/);

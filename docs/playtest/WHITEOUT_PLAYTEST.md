@@ -1,6 +1,6 @@
 # Whiteout Ridge: human playtest protocol (owner ruling 2, round 7)
 
-**Status:** ready to run. **No session has been run yet.** No result may be reported until real, completed session records exist.
+**Status:** ready to run **after the two-person pilot** (`PILOT.md`) and any amendments it leads to. **No session has been run yet.** No result may be reported until real, completed session records exist.
 
 **Who runs it.** The owner arranges and facilitates the sessions. The developer and the AI reviewers do not run, script or coach them. They do not see raw session material, and they read only the anonymised summary (§9).
 
@@ -12,6 +12,7 @@
 | `PRIVACY.md` | What is stored where, retention, withdrawal | public, here |
 | `SESSION_SHEET_TEMPLATE.md` | Blank sheet: **copy it into the private store before filling it in** | template public, filled copies private |
 | `RESULTS_TEMPLATE.md` | Format of the anonymised, aggregate summary | public, filled by the owner after the sessions |
+| `PILOT.md` | Round 8: the two-person pilot (one keyboard, one controller) to run first, and how to amend this protocol afterwards | public, here |
 
 ## 1. Build under test
 - **The build.**

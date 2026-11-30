@@ -35,7 +35,7 @@ await p.addInitScript((a) => {
 // (round 7, review D6-1: the cave cinematics were skipped, so their programs were never counted) CINE=1
 // plays every cave cinematic through, rendering every 15th of its frames
 const CINE = process.env.CINE === '1';
-await p.goto(base + '/?debug');
+await p.goto(base + '/?debug' + (process.env.LAYOUT ? `&layout=${process.env.LAYOUT}` : ''));
 await p.waitForFunction(() => window.__ready === true, null, { timeout: 900_000, polling: 1000 });
 await p.evaluate(() => window.__skifree.startRun(true));
 await p.waitForTimeout(1500);
